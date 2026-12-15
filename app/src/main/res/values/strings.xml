@@ -5,4 +5,20 @@
     <string name="nav_cpu">CPU</string>
     <string name="nav_gpu">GPU</string>
     <string name="nav_profiles">Profiles</string>
+
+    <string name="onboarding_loading">Loading…</string>
+    <string name="onboarding_title">Welcome to Rodin Control</string>
+    <string name="onboarding_subtitle">Runtime control for CPU, GPU, thermals, refresh rates and POWERHAL limits on the POCO X7 Pro (rodin).</string>
+    <string name="onboarding_disclaimer_title">Disclaimer</string>
+    <string name="onboarding_disclaimer_body">You use Rodin Control at your own responsibility. We are not responsible for how you use the app or for any direct or indirect damage, instability, overheating, battery drain, data loss or other consequences of applying profiles, stopping mi_thermald, evading POWERHAL limits or forcing the refresh rate.\n\nAll changes are runtime-only: they do not modify boot, AVB or system partitions and are lost after reboot. Even so, root access and performance tuning carry risks; use high-risk profiles only if you understand them and keep the thermal guard enabled.</string>
+    <string name="onboarding_accept_label">I have read and accept the disclaimer.</string>
+    <string name="onboarding_battery_title">Battery optimization</string>
+    <string name="onboarding_battery_desc">Recommended: disable Android battery optimization for Rodin Control so the system does not restrict the app or its background root processes (telemetry, charge watchdog, thermal guard or POWERHAL bypass). This is optional, only adds the app to Android\'s battery whitelist and does not modify system partitions.</string>
+    <string name="onboarding_battery_status_off">Unrestricted</string>
+    <string name="onboarding_battery_status_on">Optimized</string>
+    <string name="onboarding_battery_unrestricted">Battery optimization is already disabled for this app.</string>
+    <string name="onboarding_battery_button">Disable battery optimization</string>
+    <string name="onboarding_battery_error">Could not disable battery optimization: %1$s</string>
+    <string name="onboarding_complete_error">Could not save: %1$s</string>
+    <string name="onboarding_continue">Accept and continue</string>
 </resources>

@@ -9,6 +9,7 @@ Aplicación Android **Kotlin + Jetpack Compose** para controlar en runtime las f
 ## Características
 
 - **Dashboard en vivo:** frecuencias y carga por clúster de CPU, frecuencia/utilización/ceiling de GPU, temperaturas (GPU, Big, SoC, batería), estado de `mi_thermald`, batería/cargador, vigilante de carga, guardia térmica, tasa de refresco y estado de los límites POWERHAL de GPU/CPU.
+- **Primer inicio:** ventana de bienvenida con descargo de responsabilidad y aceptación obligatoria antes de entrar a la app. Recomienda desactivar la optimización de batería de Android para Rodin Control y ofrece un botón que la desactiva mediante comando root (`dumpsys deviceidle whitelist +pkg`), sin modificar particiones del sistema.
 - **CPU:** governor (desde los disponibles del kernel), límites mínimo/máximo por clúster con sliders discretos sobre las frecuencias reales, liberación de QoS de MediaTek (`thermal_message/cpu_limits`), evasión del límite POWERHAL de CPU, control de `mi_thermald` y watchdog de carga. Al volver a la pestaña CPU el editor se sincroniza con los cambios aplicados desde otras pantallas.
 - **GPU:** tabla OPP completa leída del kernel, fijado de OPP con la misma secuencia segura de escrituras de los scripts originales (con reintento si el HAL térmico pisa el límite), restauración a stock (754 MHz + `mi_thermald`), evasión del límite POWERHAL de GPU y aviso de `ceiling` cuando el thermal HAL limita la GPU.
 - **Perfiles:** 4 perfiles integrados (Stock, Eco, Rendimiento, Gaming). **Stock es el único bloqueado y no editable**; el resto y los personalizados se pueden editar, duplicar, eliminar (los personalizados), crear desde cero, exportar e importar en JSON y restablecer a fábrica.
@@ -64,17 +65,18 @@ y ejecuta:
 
 Si `key.properties` no existe, `assembleRelease` genera un APK sin firmar y `assembleDebug` sigue funcionando normal.
 
-Al abrir la app por primera vez, KernelSU/Magisk pedirá permiso de superusuario. La app instala su motor shell embebido en `/data/local/tmp/rodin-control/rodin.sh` (solo `/data/local/tmp`, nada en `/system`, `/vendor` ni boot). Si deniegas el acceso, vuelve a concederlo y la app reintentará automáticamente.
+Al abrir la app por primera vez se muestra la ventana de bienvenida con el descargo de responsabilidad y la sugerencia de desactivar la optimización de batería; al aceptarla se guarda en `settings.json` y no vuelve a mostrarse. KernelSU/Magisk pedirá permiso de superusuario. La app instala su motor shell embebido en `/data/local/tmp/rodin-control/rodin.sh` (solo `/data/local/tmp`, nada en `/system`, `/vendor` ni boot). Si deniegas el acceso, vuelve a concederlo y la app reintentará automáticamente.
 
 ---
 
 ## Uso rápido
 
-1. **Inicio:** telemetría en vivo, perfil activo, perfiles rápidos (sin duplicar Stock) y estado de protecciones. El botón de engranaje abre Ajustes; **Restaurar stock** devuelve CPU, GPU y `mi_thermald` a fábrica, reactiva los límites POWERHAL y detiene vigilantes y tasa forzada.
-2. **CPU:** elige governor, mueve los sliders por clúster (valores reales del kernel), decide si `mi_thermald` sigue activo, si se libera el QoS de MTK y si se evade el límite POWERHAL de CPU. Aplicar detiene el vigilante anterior y, si lo dejas activado, arranca uno nuevo. Al entrar de nuevo en la pestaña se cargan los valores reales actuales.
-3. **GPU:** elige un OPP de la tabla (1300 MHz = tope real del chip, 1222, 1040 equilibrio, 754 stock). Fijar un OPP detiene `mi_thermald`; si el thermal HAL de MediaTek lo recorta verás el aviso de `ceiling` y puedes volver a stock o evadir POWERHAL.
-4. **Perfiles:** aplica, edita, duplica, crea o elimina perfiles; exporta/importa JSON; restablece los integrados. **Stock está bloqueado** y no se puede modificar.
-5. **Ajustes:** tasa de refresco forzada por defecto (60/90/120 Hz o Auto), límites POWERHAL de GPU y CPU, guardia térmica (interruptor + límite), vigilante de carga, confirmación de alto riesgo, intervalo de telemetría, idioma (Sistema/English/Español), botón al repositorio y restauración de fábrica.
+1. **Bienvenida (primer inicio):** descargo de responsabilidad, aceptación obligatoria y botón opcional para desactivar la optimización de batería mediante `su`/shell. Solo se muestra una vez.
+2. **Inicio:** telemetría en vivo, perfil activo, perfiles rápidos (sin duplicar Stock) y estado de protecciones. El botón de engranaje abre Ajustes; **Restaurar stock** devuelve CPU, GPU y `mi_thermald` a fábrica, reactiva los límites POWERHAL y detiene vigilantes y tasa forzada.
+3. **CPU:** elige governor, mueve los sliders por clúster (valores reales del kernel), decide si `mi_thermald` sigue activo, si se libera el QoS de MTK y si se evade el límite POWERHAL de CPU. Aplicar detiene el vigilante anterior y, si lo dejas activado, arranca uno nuevo. Al entrar de nuevo en la pestaña se cargan los valores reales actuales.
+4. **GPU:** elige un OPP de la tabla (1300 MHz = tope real del chip, 1222, 1040 equilibrio, 754 stock). Fijar un OPP detiene `mi_thermald`; si el thermal HAL de MediaTek lo recorta verás el aviso de `ceiling` y puedes volver a stock o evadir POWERHAL.
+5. **Perfiles:** aplica, edita, duplica, crea o elimina perfiles; exporta/importa JSON; restablece los integrados. **Stock no se puede modificar**.
+6. **Ajustes:** tasa de refresco forzada por defecto (60/90/120 Hz o Auto), límites POWERHAL de GPU y CPU, guardia térmica (interruptor + límite), vigilante de carga, confirmación de alto riesgo, intervalo de telemetría, idioma (Sistema/English/Español), botón al repositorio y restauración de fábrica.
 
 ### Perfiles integrados
 
@@ -192,6 +194,7 @@ Arquitectura limpia, multi-módulo y MVVM con flujo unidireccional (UDF):
 | `powerhal-cpu-bypass <0\|1>` | `1` arranca el demonio que mantiene `perfserv_freq` en máximos de hardware; `0` lo detiene y restaura los topes de app si el mismo juego sigue delante. |
 | `refresh-rate <60\|90\|120\|off>` | Aplica la tasa de refresco una sola vez (settings, `cmd display`, `resetprop`) sin watchdog; `off` restaura los valores originales y vuelve a refresco automático. `force120` se mantiene como alias legado. |
 | `guard-set` / `watch-stop` | Control de guardia térmica y vigilante de carga. |
+| `battery-optimization-ignore <package>` | Añade la app a la lista blanca de optimización de batería de Android (`dumpsys deviceidle whitelist +pkg`) mediante root. Solo afecta a la lista blanca del sistema; no modifica particiones. |
 | `restore-all` | Restaura CPU/GPU/`mi_thermald`, reactiva límites POWERHAL y detiene vigilantes y tasa forzada. |
 | `__watch` / `__guard` / `__cpubypass` | Demonios internos lanzados con `nohup setsid`, PID/log en `/data/local/tmp/rodin-control/`. El refresco ya no usa demonio. |
 
@@ -223,7 +226,7 @@ El workflow `.github/workflows/android.yml` ejecuta pruebas, lint y build debug 
 ## Estructura de almacenamiento local
 
 - `filesDir/profiles.json`: perfiles (integrados + personalizados) con versión de esquema (v4; importa v1/v2/v3 automáticamente y deja los bypass POWERHAL de los integrados desactivados).
-- `filesDir/settings.json`: ajustes de la app (guardia térmica, confirmación, intervalo, último perfil aplicado, tasa de refresco preferida e idioma).
+- `filesDir/settings.json`: ajustes de la app (guardia térmica, confirmación, intervalo, último perfil aplicado, tasa de refresco preferida, idioma y aceptación del primer inicio).
 - `/data/local/tmp/rodin-control/rodin.sh`: motor shell instalado por la app.
 - `/data/local/tmp/rodin-control/*.pid|*.log|*.last|*.limit|*.pkg|refresh.*|cpu_bypass.*`: estado de demonios runtime.
 
@@ -236,6 +239,7 @@ El workflow `.github/workflows/android.yml` ejecuta pruebas, lint y build debug 
 - El motor está ajustado a `rodin`/MT6899. En otro dispositivo la app avisa de que no es compatible; no lo uses sin revisar rutas, tabla OPP y zonas térmicas.
 - Los demonios (vigilante, guardia, bypass CPU) mueren al reiniciar igual que el root temporal; el motor detecta el cambio de `boot_id` al ejecutar el primer comando tras un reinicio: borra PID/estado viejos, restaura los settings originales de refresco y deja el snapshot en stock. La app también guarda el `boot_id` en sus ajustes para marcar **Stock** como perfil activo tras un reinicio. El valor persistente `user_preferred_refresh_rate` se mantiene en su valor original mientras se fuerza la tasa, de modo que el modo forzado no sobrevive al reinicio.
 - El refresco forzado no usa demonio: el modo preferido de Android se mantiene en memoria hasta elegir Auto o restaurar stock. Si el celular se apaga con el refresco forzado, al encender vuelve al refresco automático; si quedaron settings de refresco persistidos de una sesión anterior, se restauran automáticamente en cuanto la app ejecuta el motor con root.
+- Desactivar la optimización de batería es opcional pero recomendado: evita que Android/HyperOS restrinja la app y su gestión root en segundo plano. Los cambios de CPU/GPU sí persisten sin la app abierta, pero la lista blanca ayuda a que la telemetría y los procesos gestionados por la app no se corten; el botón del primer inicio la aplica solo con `dumpsys deviceidle whitelist +pkg`.
 - `devfreq: dummy` en GPU es el estado normal de fábrica de `rodin`: el governor `dummy` no escala la GPU por su cuenta; la frecuencia la controla el driver `gpufreqv2` de MediaTek mediante `fix_target_opp_index` y la tabla OPP. El motor escribe `dummy` igual que el `gpu-core` original al volver a stock.
 
 ## Descargo de responsabilidad

@@ -58,6 +58,11 @@ class ApplyProfileUseCaseTest {
         override suspend fun setPowerHalBypass(enabled: Boolean) = result
         override suspend fun setPowerHalCpuBypass(enabled: Boolean) = result
         override suspend fun stopChargeWatch() = result
+        var ignoredBatteryPackage: String? = null
+        override suspend fun ignoreBatteryOptimization(packageName: String): AppResult<Unit> {
+            ignoredBatteryPackage = packageName
+            return result
+        }
     }
 
     private class FakeSettingsRepository(initial: AppSettings = AppSettings()) : SettingsRepository {
@@ -177,6 +182,21 @@ class ApplyProfileUseCaseTest {
 
         assertTrue(useCase(stock) is AppResult.Success)
         assertEquals(90, control.lastProfile?.forceRefreshRateHz)
+    }
+
+    @Test
+    fun `battery optimization ignore forwards package name through root control`() = runTest {
+        val control = FakeControlRepository()
+        val useCase = com.josefo.rodincontrol.domain.usecase.IgnoreBatteryOptimizationUseCase(control)
+
+        val result = useCase("com.josefo.rodincontrol")
+
+        assertTrue(result is AppResult.Success)
+        assertEquals("com.josefo.rodincontrol", control.ignoredBatteryPackage)
+
+        val invalid = useCase(" ")
+        assertTrue(invalid is AppResult.Failure)
+        assertEquals(ErrorCode.COMMAND_FAILED, (invalid as AppResult.Failure).error.code)
     }
 
     @Test

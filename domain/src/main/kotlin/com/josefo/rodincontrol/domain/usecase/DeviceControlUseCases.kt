@@ -172,3 +172,13 @@ class SetPowerHalCpuBypassUseCase(
 class StopChargeWatchUseCase(private val controlRepository: DeviceControlRepository) {
     suspend operator fun invoke(): AppResult<Unit> = controlRepository.stopChargeWatch()
 }
+
+class IgnoreBatteryOptimizationUseCase(private val controlRepository: DeviceControlRepository) {
+    /** Adds the app to Android's Doze battery-optimization whitelist via root shell. */
+    suspend operator fun invoke(packageName: String): AppResult<Unit> {
+        if (packageName.isBlank()) {
+            return AppResult.Failure(AppError(ErrorCode.COMMAND_FAILED, "invalid_args"))
+        }
+        return controlRepository.ignoreBatteryOptimization(packageName)
+    }
+}

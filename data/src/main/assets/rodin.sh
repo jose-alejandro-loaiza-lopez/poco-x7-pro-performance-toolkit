@@ -1268,6 +1268,21 @@ cmd_watch_stop() {
   echo "watch=0"
 }
 
+cmd_battery_optimization_ignore() {
+  # Adds the app to Android's Doze/battery-optimization whitelist. Runtime
+  # system setting only; does not touch boot, AVB or system partitions.
+  _pkg=${1:-}
+  case "$_pkg" in
+    ""|*[!A-Za-z0-9._]*) fail invalid_args ;;
+  esac
+  dumpsys deviceidle whitelist +"$_pkg" >/dev/null 2>&1 || fail battery_optimization_failed
+  if dumpsys deviceidle whitelist 2>/dev/null | grep -q ",${_pkg},"; then
+    echo "battery_optimization=1"
+  else
+    fail battery_optimization_failed
+  fi
+}
+
 usage() {
   cat <<'EOF'
 Uso: rodin.sh <comando>
@@ -1284,6 +1299,7 @@ Uso: rodin.sh <comando>
   powerhal-cpu-bypass <0|1>
   refresh-rate <60|90|120|off>
   force120 <start|stop|restart|status>
+  battery-optimization-ignore <package>
 EOF
 }
 
@@ -1316,6 +1332,7 @@ case "$cmd" in
   powerhal-cpu-bypass) cmd_powerhal_cpu_bypass "$@";;
   refresh-rate) cmd_refresh_rate "$@";;
   force120) cmd_force120 "$@";;
+  battery-optimization-ignore) cmd_battery_optimization_ignore "$@";;
   __watch) watch_daemon;;
   __guard) guard_daemon "${1:-72}";;
   __cpubypass) cpu_bypass_daemon;;

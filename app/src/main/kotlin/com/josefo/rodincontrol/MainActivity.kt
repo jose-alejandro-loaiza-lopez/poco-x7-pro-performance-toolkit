@@ -9,7 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.josefo.rodincontrol.app.RodinNavHost
+import com.josefo.rodincontrol.app.RodinRoot
 import com.josefo.rodincontrol.core.designsystem.RodinTheme
 import com.josefo.rodincontrol.core.model.AppSettings
 import java.util.Locale
@@ -45,7 +45,7 @@ class MainActivity : ComponentActivity() {
         val container = (application as RodinApp).container
         setContent {
             RodinTheme {
-                RodinNavHost(container = container)
+                RodinRoot(container = container)
             }
         }
     }

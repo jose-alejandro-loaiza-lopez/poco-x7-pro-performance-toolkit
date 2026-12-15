@@ -13,6 +13,8 @@ data class AppSettings(
     val preferredRefreshRateHz: Int = RefreshRates.OFF,
     /** App language: "system", "en" or "es". */
     val language: String = LANGUAGE_SYSTEM,
+    /** True after the first-run welcome and disclaimer have been accepted. */
+    val onboardingCompleted: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_GUARD_LIMIT_C = 72

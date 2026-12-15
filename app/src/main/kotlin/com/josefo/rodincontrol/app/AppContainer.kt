@@ -20,6 +20,7 @@ import com.josefo.rodincontrol.domain.usecase.ExportProfilesUseCase
 import com.josefo.rodincontrol.domain.usecase.FetchSnapshotUseCase
 import com.josefo.rodincontrol.domain.usecase.GetGpuOppsUseCase
 import com.josefo.rodincontrol.domain.usecase.GetProfileUseCase
+import com.josefo.rodincontrol.domain.usecase.IgnoreBatteryOptimizationUseCase
 import com.josefo.rodincontrol.domain.usecase.ImportProfilesUseCase
 import com.josefo.rodincontrol.domain.usecase.ObserveProfilesUseCase
 import com.josefo.rodincontrol.domain.usecase.ObserveSettingsUseCase
@@ -68,6 +69,7 @@ class AppContainer(context: Context) {
     val setPowerHalBypass = SetPowerHalBypassUseCase(controlRepository)
     val setPowerHalCpuBypass = SetPowerHalCpuBypassUseCase(controlRepository)
     val stopChargeWatch = StopChargeWatchUseCase(controlRepository)
+    val ignoreBatteryOptimization = IgnoreBatteryOptimizationUseCase(controlRepository)
     val updateSettings = UpdateSettingsUseCase(settingsRepository)
 
     val getProfile = GetProfileUseCase(profileRepository)

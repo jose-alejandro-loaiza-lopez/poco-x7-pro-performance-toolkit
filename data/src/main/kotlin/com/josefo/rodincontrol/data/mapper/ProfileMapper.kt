@@ -65,6 +65,7 @@ data class SettingsDto(
     val lastBootId: String? = null,
     val preferredRefreshRateHz: Int = RefreshRates.OFF,
     val language: String = AppSettings.LANGUAGE_SYSTEM,
+    val onboardingCompleted: Boolean = false,
 )
 
 fun ProfileDto.toDomain(): Profile = Profile(
@@ -141,6 +142,7 @@ fun SettingsDto.toDomain(): AppSettings = AppSettings(
     lastBootId = lastBootId,
     preferredRefreshRateHz = preferredRefreshRateHz.takeIf { RefreshRates.isValid(it) } ?: RefreshRates.OFF,
     language = language.takeIf { it in AppSettings.LANGUAGE_OPTIONS } ?: AppSettings.LANGUAGE_SYSTEM,
+    onboardingCompleted = onboardingCompleted,
 )
 
 fun AppSettings.toDto(): SettingsDto = SettingsDto(
@@ -153,4 +155,5 @@ fun AppSettings.toDto(): SettingsDto = SettingsDto(
     lastBootId = lastBootId,
     preferredRefreshRateHz = preferredRefreshRateHz,
     language = language,
+    onboardingCompleted = onboardingCompleted,
 )
