@@ -8,6 +8,7 @@ navigationCompose = "2.9.5"
 coreKtx = "1.17.0"
 coroutines = "1.10.2"
 serialization = "1.9.0"
+libsu = "6.0.0"
 junit = "4.13.2"
 
 [libraries]
@@ -29,6 +30,7 @@ androidx-compose-material-icons-extended = { group = "androidx.compose.material"
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization" }
+libsu-core = { module = "com.github.topjohnwu.libsu:core", version.ref = "libsu" }
 
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }

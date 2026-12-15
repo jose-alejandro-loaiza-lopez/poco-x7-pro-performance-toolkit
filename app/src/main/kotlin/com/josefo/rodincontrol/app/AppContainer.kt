@@ -6,7 +6,7 @@ import com.josefo.rodincontrol.data.repository.DeviceControlRepositoryImpl
 import com.josefo.rodincontrol.data.repository.ProfileRepositoryImpl
 import com.josefo.rodincontrol.data.repository.SettingsRepositoryImpl
 import com.josefo.rodincontrol.data.repository.TelemetryRepositoryImpl
-import com.josefo.rodincontrol.data.root.ProcessRootShell
+import com.josefo.rodincontrol.data.root.LibSuRootShell
 import com.josefo.rodincontrol.data.root.RootShell
 import com.josefo.rodincontrol.data.root.ScriptManager
 import com.josefo.rodincontrol.domain.repository.DeviceControlRepository
@@ -46,7 +46,7 @@ class AppContainer(context: Context) {
     private val dispatchers = DefaultDispatcherProvider()
 
     private val scriptManager = ScriptManager(appContext, dispatchers)
-    private val rootShell: RootShell = ProcessRootShell(scriptManager, dispatchers)
+    private val rootShell: RootShell = LibSuRootShell(appContext, scriptManager, dispatchers)
 
     private val telemetryRepository: TelemetryRepository = TelemetryRepositoryImpl(rootShell, dispatchers)
     private val profileRepository: ProfileRepository = ProfileRepositoryImpl(appContext, dispatchers)

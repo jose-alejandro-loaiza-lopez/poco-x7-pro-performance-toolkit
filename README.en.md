@@ -24,7 +24,7 @@ Android application built with **Kotlin + Jetpack Compose** to control **CPU and
   - **Validation and normalization:** ranges, governor, OPP and the invariant *fixed GPU ⇒ `mi_thermald` stopped*.
 - **Extras:** forced refresh rate at **60, 90 or 120 Hz** or **Auto** (Android preferred display mode + system settings, no watchdog), button to open the [GitHub repository](https://github.com/jose-alejandro-loaiza-lopez/poco-x7-pro-performance-toolkit), telemetry interval (1/2/3 s), app language (System/English/Español) and full factory restore.
 - **Bilingual ES/EN** following the system language, and **Material 3 Expressive dark theme** with per-cluster accents.
-- **No special permissions:** it does not request Internet, storage or notifications. All control goes through `su`.
+- **No special permissions:** it does not request Internet, storage or notifications, and backups/device transfer are disabled. All control goes through root shells managed with LibSU.
 
 ---
 
@@ -67,7 +67,7 @@ and run:
 
 If `key.properties` does not exist, `assembleRelease` generates an unsigned APK and `assembleDebug` still works normally.
 
-On first launch the welcome window with the disclaimer and the battery optimization suggestion is shown; once accepted it is saved in `settings.json` and no longer appears. KernelSU/Magisk will ask for superuser permission. The app installs its embedded shell engine in `/data/local/tmp/rodin-control/rodin.sh` (only `/data/local/tmp`, nothing in `/system`, `/vendor` or boot). If you deny access, grant it again and the app will retry automatically.
+On first launch the welcome window with the disclaimer and the battery optimization suggestion is shown; once accepted it is saved in `settings.json` and no longer appears. KernelSU/Magisk will ask for superuser permission. The app installs its embedded shell engine in `/data/local/tmp/rodin-control/rodin.sh` (root-only `0700` directory, `0700` script, atomic replacement; only `/data/local/tmp`, nothing in `/system`, `/vendor` or boot). If you deny access, grant it again and the app will retry automatically.
 
 ---
 
@@ -143,7 +143,7 @@ Clean, multi-module MVVM architecture with unidirectional data flow (UDF):
 │               ProfileValidator · DefaultProfiles (pure Kotlin)       │
 ├──────────────────────────────────────────────────────────────────────┤
 │ data          Repository implementations · JSON DTOs/mappers         │
-│               RootShell (su) · ScriptManager · SnapshotParser        │
+│               LibSU RootShell · ScriptManager · SnapshotParser       │
 │               assets/rodin.sh (embedded POSIX engine)                │
 ├──────────────────────────────────────────────────────────────────────┤
 │ core          model (pure Kotlin) · common (Result/Dispatcher)       │
@@ -174,7 +174,7 @@ Clean, multi-module MVVM architecture with unidirectional data flow (UDF):
 | `core:common` | Kotlin JVM | `AppResult`, `AppError`, `DispatcherProvider`. |
 | `core:designsystem` | Android Lib | Dark M3 Expressive theme, palette, typography, cards, sliders, dialogs, banners, `OnLifecycleStart`. |
 | `domain` | Kotlin JVM | Repository interfaces, use cases, profile validation/normalization and built-in profiles. |
-| `data` | Android Lib | Repositories, `ProcessRootShell` (`su -c`), `ScriptManager` (installs the engine), snapshot parser, JSON persistence, `rodin.sh`. |
+| `data` | Android Lib | Repositories, `LibSuRootShell` ([LibSU](https://github.com/topjohnwu/libsu), command allowlist and quoting), `ScriptManager` (installs the engine), snapshot parser, JSON persistence, `rodin.sh`. |
 | `feature:dashboard` | Android Lib | Live telemetry, active profile, quick profiles, restore stock, trigger notifications. |
 | `feature:cpu` | Android Lib | CPU editor and application (governor, ranges, QoS, `mi_thermald`, watchdog). |
 | `feature:gpu` | Android Lib | OPP table, GPU pinning/restore, ceiling status and warnings. |
@@ -205,8 +205,15 @@ Engine safety details:
 - It does not write to `/system`, `/vendor`, `/product`, boot, DT or AVB; everything is runtime or `/data/local/tmp`.
 - GPU writes (`cooling=0`, `max_freq`, `fix_target_opp_index`) are consecutive, without `sleep`, and retried after `reset_stock` + `sleep 6` if `PPM Ceiling` does not match.
 - `mi_thermald` is stopped before pinning the GPU; if a fixed GPU is requested while `mi_thermald` is running, the profile is normalized to stopped.
-- Daemons validate PID + `cmdline` before killing processes and clean their PID file on `EXIT`/signals.
+- Daemons validate PID + `cmdline` before killing processes and clean their PID file on `EXIT`/signals. PID files must be regular root-owned files and not symlinks.
 - CPU: `scaling_min_freq` is lowered to the hardware minimum before writing the new maximum, and values are clamped to the real cluster limits.
+- The engine starts with `umask 077`, validates numeric/OPP/governor/package arguments and does not use `eval`; `/data/local/tmp/rodin-control` is a root-only directory (`root:root`, `0700`) and symlinks are removed before using its state files.
+
+### App security
+
+- The app declares no `INTERNET` permission, blocks cleartext traffic (`usesCleartextTraffic=false`) and disables backups and device-to-device transfer (`allowBackup=false` plus full exclusion rules).
+- The persistent root shell uses [LibSU](https://github.com/topjohnwu/libsu) (`LibSuRootShell`): every argument is single-quoted, only allowlisted engine commands are accepted, output is bounded and every job has a timeout. The engine is installed with atomic replacement, `root:root` ownership and `0700` permissions without writing to system partitions.
+- JSON profile import is capped at 256 KiB and 200 profiles, every profile is validated with `ProfileValidator`, and **Stock** cannot be overwritten.
 
 ---
 
@@ -221,7 +228,7 @@ Engine safety details:
 Included unit tests (JVM, no device):
 
 - `domain`: `ProfileValidatorTest` (built-in profile rules, ranges, OPP, refresh rate, invariants) and `ApplyProfileUseCaseTest` (thermal guard propagation, prior validation, read-only Stock, rate validation, root failure does not mark a profile active).
-- `data`: `SnapshotParserTest` (snapshot parsing, units, ceiling mismatch, POWERHAL growth, refresh rate and legacy compatibility, cluster load calculation, DTO ↔ domain roundtrip).
+- `data`: `SnapshotParserTest` (snapshot parsing, units, ceiling mismatch, POWERHAL growth, refresh rate and legacy compatibility, cluster load calculation, DTO ↔ domain roundtrip) and `RootShellHardeningTest` (argument quoting, command allowlist and output bound).
 
 The `.github/workflows/android.yml` workflow runs tests, lint and debug build on every push/PR and uploads the debug APK as an artifact.
 
@@ -229,8 +236,8 @@ The `.github/workflows/android.yml` workflow runs tests, lint and debug build on
 
 - `filesDir/profiles.json`: profiles (built-in + custom) with schema version (v4; imports v1/v2/v3 automatically and leaves POWERHAL bypasses of built-ins disabled).
 - `filesDir/settings.json`: app settings (thermal guard, confirmation, interval, last applied profile, preferred refresh rate, language and first-run acceptance).
-- `/data/local/tmp/rodin-control/rodin.sh`: shell engine installed by the app.
-- `/data/local/tmp/rodin-control/*.pid|*.log|*.last|*.limit|*.pkg|refresh.*|cpu_bypass.*`: runtime daemon state.
+- `/data/local/tmp/rodin-control/`: root-only directory (`0700`) containing `rodin.sh` (`0700`) and runtime state; `filesDir/*.json` is excluded from backups and device transfer.
+- `/data/local/tmp/rodin-control/*.pid|*.log|*.last|*.limit|*.pkg|refresh.*|cpu_bypass.*`: runtime daemon state, created with `umask 077`.
 
 ## Notes and limitations
 

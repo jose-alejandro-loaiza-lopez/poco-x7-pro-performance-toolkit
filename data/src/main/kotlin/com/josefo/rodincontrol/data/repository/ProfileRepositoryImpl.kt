@@ -121,6 +121,9 @@ class ProfileRepositoryImpl(
     }
 
     override suspend fun importJson(jsonText: String): AppResult<Int> = withContext(dispatchers.io) {
+        if (jsonText.length > MAX_IMPORT_CHARS) {
+            return@withContext AppResult.Failure(AppError(ErrorCode.INVALID_PROFILE, "IMPORT_TOO_LARGE"))
+        }
         val parsed = runCatching {
             json.decodeFromString<ProfilesFileDto>(jsonText)
         }.getOrElse {
@@ -128,6 +131,9 @@ class ProfileRepositoryImpl(
         }
         if (parsed.profiles.isEmpty()) {
             return@withContext AppResult.Failure(AppError(ErrorCode.INVALID_PROFILE, "EMPTY_PROFILES"))
+        }
+        if (parsed.profiles.size > MAX_IMPORT_PROFILES) {
+            return@withContext AppResult.Failure(AppError(ErrorCode.INVALID_PROFILE, "TOO_MANY_PROFILES"))
         }
         val imported = mutableListOf<Profile>()
         val ids = mutableSetOf<String>()
@@ -297,5 +303,7 @@ class ProfileRepositoryImpl(
 
     companion object {
         private const val FILE_NAME = "profiles.json"
+        private const val MAX_IMPORT_CHARS = 256 * 1024
+        private const val MAX_IMPORT_PROFILES = 200
     }
 }

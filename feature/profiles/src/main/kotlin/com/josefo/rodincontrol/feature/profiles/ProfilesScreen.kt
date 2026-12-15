@@ -145,7 +145,9 @@ fun ProfilesRoute(
             scope.launch {
                 val text = withContext(Dispatchers.IO) {
                     runCatching {
-                        context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                        context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use {
+                            readBoundedText(it, MAX_PROFILE_IMPORT_CHARS)
+                        }
                     }.getOrNull()
                 }
                 if (text.isNullOrBlank()) {
@@ -451,3 +453,17 @@ private fun CardIconButton(
         }
     }
 }
+
+private fun readBoundedText(reader: java.io.Reader, maxChars: Int): String? {
+    val result = StringBuilder()
+    val buffer = CharArray(8192)
+    while (true) {
+        val read = reader.read(buffer)
+        if (read < 0) break
+        if (result.length + read > maxChars) return null
+        result.append(buffer, 0, read)
+    }
+    return result.toString()
+}
+
+private const val MAX_PROFILE_IMPORT_CHARS = 256 * 1024

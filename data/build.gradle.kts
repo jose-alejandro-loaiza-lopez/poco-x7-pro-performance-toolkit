@@ -32,6 +32,7 @@ dependencies {
     implementation(project(":core:common"))
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.libsu.core)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

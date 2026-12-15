@@ -24,7 +24,7 @@ Aplicación Android **Kotlin + Jetpack Compose** para controlar en runtime las f
   - **Validación y normalización:** rangos, governor, OPP y la invariante *GPU fijada ⇒ `mi_thermald` detenido*.
 - **Extras:** tasa de refresco forzada a **60, 90 o 120 Hz** o **Auto** (modo preferido de Android + ajustes del sistema, sin watchdog), botón para abrir el [repositorio en GitHub](https://github.com/jose-alejandro-loaiza-lopez/poco-x7-pro-performance-toolkit), intervalo de telemetría (1/2/3 s), idioma de la app (Sistema/English/Español) y restauración completa de fábrica.
 - **Bilingüe ES/EN** según el idioma del sistema y **Material 3 Expressive oscuro** con acentos por clúster.
-- **Sin permisos especiales:** no pide Internet, almacenamiento ni notificaciones. Todo el control pasa por `su`.
+- **Sin permisos especiales:** no pide Internet, almacenamiento ni notificaciones, y las copias de seguridad/transferencia de datos están desactivadas. Todo el control pasa por shells root gestionados con LibSU.
 
 ---
 
@@ -67,7 +67,7 @@ y ejecuta:
 
 Si `key.properties` no existe, `assembleRelease` genera un APK sin firmar y `assembleDebug` sigue funcionando normal.
 
-Al abrir la app por primera vez se muestra la ventana de bienvenida con el descargo de responsabilidad y la sugerencia de desactivar la optimización de batería; al aceptarla se guarda en `settings.json` y no vuelve a mostrarse. KernelSU/Magisk pedirá permiso de superusuario. La app instala su motor shell embebido en `/data/local/tmp/rodin-control/rodin.sh` (solo `/data/local/tmp`, nada en `/system`, `/vendor` ni boot). Si deniegas el acceso, vuelve a concederlo y la app reintentará automáticamente.
+Al abrir la app por primera vez se muestra la ventana de bienvenida con el descargo de responsabilidad y la sugerencia de desactivar la optimización de batería; al aceptarla se guarda en `settings.json` y no vuelve a mostrarse. KernelSU/Magisk pedirá permiso de superusuario. La app instala su motor shell embebido en `/data/local/tmp/rodin-control/rodin.sh` (directorio exclusivo de root `0700`, script `0700`, reemplazo atómico; solo `/data/local/tmp`, nada en `/system`, `/vendor` ni boot). Si deniegas el acceso, vuelve a concederlo y la app reintentará automáticamente.
 
 ---
 
@@ -143,7 +143,7 @@ Arquitectura limpia, multi-módulo y MVVM con flujo unidireccional (UDF):
 │               ProfileValidator · DefaultProfiles (Kotlin puro)       │
 ├──────────────────────────────────────────────────────────────────────┤
 │ data          Implementaciones de repositorio · DTO/mappers JSON     │
-│               RootShell (su) · ScriptManager · SnapshotParser        │
+│               LibSU RootShell · ScriptManager · SnapshotParser       │
 │               assets/rodin.sh (motor POSIX embebido)                 │
 ├──────────────────────────────────────────────────────────────────────┤
 │ core          model (Kotlin puro) · common (Result/Dispatcher)       │
@@ -174,7 +174,7 @@ Arquitectura limpia, multi-módulo y MVVM con flujo unidireccional (UDF):
 | `core:common` | Kotlin JVM | `AppResult`, `AppError`, `DispatcherProvider`. |
 | `core:designsystem` | Android Lib | Tema oscuro M3 Expressive, paleta, tipografía, tarjetas, sliders, diálogos, banners, `OnLifecycleStart`. |
 | `domain` | Kotlin JVM | Interfaces de repositorio, casos de uso, validación/normalización de perfiles y perfiles integrados. |
-| `data` | Android Lib | Repositorios, `ProcessRootShell` (`su -c`), `ScriptManager` (instala el motor), parser de snapshot, persistencia JSON, `rodin.sh`. |
+| `data` | Android Lib | Repositorios, `LibSuRootShell` ([LibSU](https://github.com/topjohnwu/libsu), lista blanca de comandos y quoting), `ScriptManager` (instala el motor), parser de snapshot, persistencia JSON, `rodin.sh`. |
 | `feature:dashboard` | Android Lib | Telemetría en vivo, perfil activo, perfiles rápidos, restaurar stock, avisos de disparo. |
 | `feature:cpu` | Android Lib | Editor y aplicación de CPU (governor, rangos, QoS, `mi_thermald`, vigilante). |
 | `feature:gpu` | Android Lib | Tabla OPP, fijado/restauración de GPU, estado y avisos de ceiling. |
@@ -205,8 +205,15 @@ Detalles de seguridad del motor:
 - No escribe en `/system`, `/vendor`, `/product`, boot, DT ni AVB; todo es runtime o `/data/local/tmp`.
 - Las escrituras GPU (`cooling=0`, `max_freq`, `fix_target_opp_index`) van seguidas, sin `sleep`, y se reintentan tras `reset_stock` + `sleep 6` si el `PPM Ceiling` no coincide.
 - `mi_thermald` se detiene antes de fijar GPU; si se pide GPU fija con `mi_thermald` activo, el perfil se normaliza a detenido.
-- Los demonios validan PID + `cmdline` antes de matar procesos y limpian su PID file en `EXIT`/señales.
+- Los demonios validan PID + `cmdline` antes de matar procesos y limpian su PID file en `EXIT`/señales. Los archivos PID deben ser regulares, de root y no ser enlaces simbólicos.
 - CPU: `scaling_min_freq` se baja al mínimo de hardware antes de escribir el nuevo máximo, y los valores se recortan a los límites reales del clúster.
+- El motor arranca con `umask 077`, valida argumentos numéricos/OPP/gobernador/paquete y no usa `eval`; `/data/local/tmp/rodin-control` es un directorio exclusivo de root (`root:root`, `0700`) y se eliminan enlaces simbólicos antes de usar sus archivos de estado.
+
+### Seguridad de la app
+
+- La app no declara permiso de `INTERNET`, bloquea tráfico en claro (`usesCleartextTraffic=false`) y desactiva copias de seguridad y transferencia entre dispositivos (`allowBackup=false` y reglas de exclusión total).
+- El shell root persistente usa [LibSU](https://github.com/topjohnwu/libsu) (`LibSuRootShell`): cada argumento se entrecomilla, solo se permiten comandos del motor en una lista blanca, la salida se limita y cada trabajo tiene timeout. El motor se instala con reemplazo atómico, propiedad `root:root` y permisos `0700` sin escribir en particiones del sistema.
+- La importación JSON de perfiles tiene un límite de 256 KiB y 200 perfiles, se valida cada perfil con `ProfileValidator` y **Stock** no se puede sobrescribir.
 
 ---
 
@@ -221,7 +228,7 @@ Detalles de seguridad del motor:
 Pruebas unitarias incluidas (JVM, sin dispositivo):
 
 - `domain`: `ProfileValidatorTest` (reglas de perfiles integrados, rangos, OPP, refresco, invariantes) y `ApplyProfileUseCaseTest` (propagación de guardia térmica, validación previa, Stock de solo lectura, validación de tasas, fallo root no marca perfil activo).
-- `data`: `SnapshotParserTest` (parseo de snapshot, unidades, mismatch de ceiling, crecimiento POWERHAL, refresco y compatibilidad legacy, cálculo de carga por cluster, roundtrip DTO ↔ dominio).
+- `data`: `SnapshotParserTest` (parseo de snapshot, unidades, mismatch de ceiling, crecimiento POWERHAL, refresco y compatibilidad legacy, cálculo de carga por cluster, roundtrip DTO ↔ dominio) y `RootShellHardeningTest` (quoting de argumentos, lista blanca de comandos y límite de salida).
 
 El workflow `.github/workflows/android.yml` ejecuta pruebas, lint y build debug en cada push/PR y publica el APK debug como artefacto.
 
@@ -229,8 +236,8 @@ El workflow `.github/workflows/android.yml` ejecuta pruebas, lint y build debug 
 
 - `filesDir/profiles.json`: perfiles (integrados + personalizados) con versión de esquema (v4; importa v1/v2/v3 automáticamente y deja los bypass POWERHAL de los integrados desactivados).
 - `filesDir/settings.json`: ajustes de la app (guardia térmica, confirmación, intervalo, último perfil aplicado, tasa de refresco preferida, idioma y aceptación del primer inicio).
-- `/data/local/tmp/rodin-control/rodin.sh`: motor shell instalado por la app.
-- `/data/local/tmp/rodin-control/*.pid|*.log|*.last|*.limit|*.pkg|refresh.*|cpu_bypass.*`: estado de demonios runtime.
+- `/data/local/tmp/rodin-control/`: directorio exclusivo de root (`0700`) con `rodin.sh` (`0700`) y estado runtime; `filesDir/*.json` queda fuera de copias de seguridad y transferencia.
+- `/data/local/tmp/rodin-control/*.pid|*.log|*.last|*.limit|*.pkg|refresh.*|cpu_bypass.*`: estado de demonios runtime, creado con `umask 077`.
 
 ## Notas y limitaciones
 

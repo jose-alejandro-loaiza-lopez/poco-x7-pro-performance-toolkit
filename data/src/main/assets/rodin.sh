@@ -4,6 +4,7 @@
 # Motor shell embebido para Rodin Control.
 
 set -u
+umask 077
 
 STATE_DIR=/data/local/tmp/rodin-control
 SELF=$(readlink -f "$0" 2>/dev/null || echo "$0")
@@ -78,7 +79,18 @@ ensure_root() {
   [ "$(id -u 2>/dev/null)" = "0" ] || fail not_root
 }
 
-ensure_state_dir() { mkdir -p "$STATE_DIR" 2>/dev/null; }
+ensure_state_dir() {
+  if [ -L "$STATE_DIR" ]; then rm -f "$STATE_DIR" 2>/dev/null || return 1; fi
+  if [ -e "$STATE_DIR" ] && [ "$(stat -c %u "$STATE_DIR" 2>/dev/null || echo -1)" != "0" ]; then
+    rm -rf "$STATE_DIR" 2>/dev/null || return 1
+  fi
+  mkdir -p "$STATE_DIR" 2>/dev/null || return 1
+  chown root:root "$STATE_DIR" 2>/dev/null || return 1
+  chmod 700 "$STATE_DIR" 2>/dev/null || return 1
+  for _sf in "$STATE_DIR"/* "$STATE_DIR"/.[!.]* "$STATE_DIR"/..?*; do
+    if [ -L "$_sf" ]; then rm -f "$_sf" 2>/dev/null || return 1; fi
+  done
+}
 
 log_msg() { # file message
   echo "$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null) $2" >> "$1" 2>/dev/null
@@ -382,6 +394,7 @@ powerhal_cpu_apply() { # 1|0
 }
 
 apply_gpu_opp() { # idx
+  isnum "${1:-}" || fail invalid_opp_index
   _idx=$(( $1 + 0 ))
   [ "$_idx" -ge 0 ] && [ "$_idx" -le 40 ] || fail invalid_opp_index
   _khz=$(opp_freq "$_idx")
@@ -419,7 +432,8 @@ apply_gpu_opp() { # idx
 
 # ---------------------------------------------------------------- Daemon utils
 daemon_alive() { # pidfile marker -> echoes pid
-  [ -s "$1" ] || return 1
+  [ -f "$1" ] && [ ! -L "$1" ] && [ -s "$1" ] || return 1
+  [ "$(stat -c %u "$1" 2>/dev/null || echo -1)" = "0" ] || return 1
   _p=$(cat "$1" 2>/dev/null)
   isnum "$_p" || return 1
   [ -d "/proc/$_p" ] || return 1
@@ -435,7 +449,8 @@ daemon_alive() { # pidfile marker -> echoes pid
 }
 
 pid_file_alive() {
-  [ -s "$1" ] || return 1
+  [ -f "$1" ] && [ ! -L "$1" ] && [ -s "$1" ] || return 1
+  [ "$(stat -c %u "$1" 2>/dev/null || echo -1)" = "0" ] || return 1
   IFS= read -r _p < "$1" 2>/dev/null || return 1
   isnum "$_p" || return 1
   [ -d "/proc/$_p" ] || return 1
@@ -1347,7 +1362,7 @@ if [ "$(id -u 2>/dev/null)" != "0" ]; then
   echo "error=not_root"
   exit 1
 fi
-ensure_state_dir
+ensure_state_dir || fail state_dir_failed
 state_sync_boot
 
 case "$cmd" in

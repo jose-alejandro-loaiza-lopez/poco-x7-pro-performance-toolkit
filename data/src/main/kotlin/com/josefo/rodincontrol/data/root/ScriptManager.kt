@@ -11,8 +11,9 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 
 /**
- * Installs the embedded POSIX shell engine into /data/local/tmp/rodin-control
- * using root. Nothing is written to /system, /vendor or boot partitions.
+ * Installs the embedded POSIX shell engine into a root-only directory under
+ * /data/local/tmp/rodin-control using root. Nothing is written to /system,
+ * /vendor or boot partitions.
  */
 class ScriptManager(
     private val context: Context,
@@ -40,7 +41,23 @@ class ScriptManager(
             return AppResult.Failure(AppError(ErrorCode.SCRIPT_INSTALL_FAILED, e.message))
         }
         return try {
-            val command = "mkdir -p '$STATE_DIR' && cat > '$scriptPath' && chmod 755 '$scriptPath'"
+            // Root-only state directory: reject symlinks, fix ownership/permissions,
+            // remove pre-existing symlinks and write the engine atomically.
+            val command = "d='$STATE_DIR'; " +
+                "if [ -L \"\$d\" ]; then rm -f \"\$d\" || exit 1; fi; " +
+                "if [ -d \"\$d\" ] && [ \"\$(stat -c %u \"\$d\" 2>/dev/null || echo -1)\" != \"0\" ]; then rm -rf \"\$d\" || exit 1; fi; " +
+                "umask 077; " +
+                "mkdir -p \"\$d\" || exit 1; " +
+                "chown root:root \"\$d\" || exit 1; " +
+                "chmod 700 \"\$d\" || exit 1; " +
+                "for f in \"\$d\"/* \"\$d\"/.[!.]* \"\$d\"/..?*; do if [ -L \"\$f\" ]; then rm -f \"\$f\" || exit 1; fi; done; " +
+                "chown -R root:root \"\$d\" || exit 1; " +
+                "chmod -R go-rwx \"\$d\" || exit 1; " +
+                "t=\"\$d/rodin.sh.tmp\"; rm -f \"\$t\"; " +
+                "cat > \"\$t\" || exit 1; " +
+                "chown root:root \"\$t\" || exit 1; " +
+                "chmod 700 \"\$t\" || exit 1; " +
+                "mv -f \"\$t\" \"\$d/rodin.sh\" || exit 1"
             val process = ProcessBuilder("su", "-c", command)
                 .redirectErrorStream(true)
                 .start()
