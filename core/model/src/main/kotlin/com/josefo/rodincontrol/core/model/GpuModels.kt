@@ -24,8 +24,13 @@ data class GpuState(
 ) {
     val isFixed: Boolean get() = fixedOppIndex != null
 
-    /** Effective clock: prefer GED/real OPP clock, fall back to devfreq. */
-    val currentFreqKHz: Int get() = if (realFreqKHz > 0) realFreqKHz else devfreqCurrentKHz
+    /** Effective clock in kHz: GED current frequency, then devfreq, then REALOPP. */
+    val currentFreqKHz: Int
+        get() = when {
+            gedFreqKHz > 0 -> gedFreqKHz
+            devfreqCurrentKHz > 0 -> devfreqCurrentKHz
+            else -> realFreqKHz
+        }
 
     /** True when a fixed OPP is requested but the thermal HAL reports a different PPM ceiling. */
     val ceilingMismatch: Boolean

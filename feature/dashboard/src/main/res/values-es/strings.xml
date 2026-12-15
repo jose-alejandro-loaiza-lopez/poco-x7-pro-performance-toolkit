@@ -73,6 +73,10 @@
     <string name="dashboard_loading">Leyendo estado del dispositivo…</string>
     <string name="dashboard_disclaimer">Cambios en runtime: se pierden al reiniciar. No se modifica boot, AVB ni particiones del sistema.</string>
     <string name="dashboard_error">Error: %1$s</string>
+    <string name="dashboard_batt_charging">Cargando</string>
+    <string name="dashboard_batt_discharging">Descargando</string>
+    <string name="dashboard_batt_full">Llena</string>
+    <string name="dashboard_batt_not_charging">Sin carga</string>
     <string name="dashboard_guard_ever_triggered">Último disparo de guardia: %1$s</string>
     <string name="dashboard_watch_ever_triggered">Último disparo del vigilante: %1$s</string>
     <string name="dashboard_gpu_opp_10">OPP 10</string>

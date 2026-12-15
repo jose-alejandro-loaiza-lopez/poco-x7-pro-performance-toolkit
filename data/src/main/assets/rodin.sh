@@ -304,15 +304,19 @@ charger_connected() {
 }
 
 # ---------------------------------------------------------------- Temperatures
-# Sets T_GPU, T_BIG, T_MED, T_LIT, T_SOC, T_BATT in milli-Celsius (-1 when absent).
+# Sets T_GPU, T_BIG, T_MED, T_LIT, T_SOC, T_BATT, T_AP in milli-Celsius (-1 when absent).
+# On some rodin firmware gpu0/1/2 report -274000 (sensor disabled); in that case
+# temp.gpu falls back to mtktsAP so the dashboard still shows a valid reading.
 read_temps() {
-  T_GPU=-1; T_BIG=-1; T_MED=-1; T_LIT=-1; T_SOC=-1; T_BATT=-1
+  T_GPU=-1; T_BIG=-1; T_MED=-1; T_LIT=-1; T_SOC=-1; T_BATT=-1; T_AP=-1
   for z in /sys/class/thermal/thermal_zone*; do
     [ -r "$z/type" ] || continue
     read -r zt < "$z/type" 2>/dev/null || continue
     [ -r "$z/temp" ] || continue
     read -r zv < "$z/temp" 2>/dev/null || continue
     negisnum "$zv" || continue
+    # ignore disabled sensors (-274 C) when maxing out
+    [ "$zv" -lt -40000 ] && continue
     case "$zt" in
       gpu0|gpu1|gpu2|gpu3|gpu-*|gpu_*|*gpu*|*GPU*|*Gpu*)
         [ "$zv" -gt "$T_GPU" ] && T_GPU=$zv;;
@@ -322,12 +326,17 @@ read_temps() {
         [ "$zv" -gt "$T_MED" ] && T_MED=$zv;;
       cpu-little*|cpu_little*|little0|little1|little2)
         [ "$zv" -gt "$T_LIT" ] && T_LIT=$zv;;
-      soc_max|soc*)
+      soc_max|soc-top*|soc-bot*|soc*)
         [ "$zv" -gt "$T_SOC" ] && T_SOC=$zv;;
       battery|batt*)
         [ "$zv" -gt "$T_BATT" ] && T_BATT=$zv;;
+      mtktsAP)
+        [ "$zv" -gt "$T_AP" ] && T_AP=$zv;;
     esac
   done
+  if [ "$T_GPU" -lt 0 ] && [ "$T_AP" -gt 0 ]; then
+    T_GPU=$T_AP
+  fi
   T_CORE=-1
   for _tv in "$T_GPU" "$T_BIG" "$T_MED" "$T_LIT" "$T_SOC"; do
     [ "$_tv" -gt "$T_CORE" ] && T_CORE=$_tv
@@ -542,7 +551,7 @@ print_snapshot() {
   echo "device=$(getprop ro.product.device 2>/dev/null | tr ' ' '_')"
   echo "sdk=$(getprop ro.build.version.sdk 2>/dev/null)"
   echo "mi_thermald=$(svc_state)"
-  echo "govs=$(get_govs | tr ' ' ',')"
+  echo "govs=$(get_govs | tr ' ' ',' | sed 's/,*$//')"
   [ -r "$GPU_TBL" ] && echo "gpu.present=1" || echo "gpu.present=0"
 
   for p in $POL; do
@@ -571,7 +580,19 @@ print_snapshot() {
       printf "cpu.7.stat_total=%d\ncpu.7.stat_idle=%d\n", t7, i7
     }' /proc/stat 2>/dev/null
 
-  echo "gpu.fix=$(cat "$GPU_F" 2>/dev/null | tr ' ' ',' | tr -d '\n')"
+  # Kernel read formats seen on rodin:
+  #   "[GPUFREQ-DEBUG] fix GPU/STACK OPP index is disabled"
+  #   "[GPUFREQ-DEBUG] fix GPU/STACK OPP index: 21/21"
+  #   "-1 -1" / "10 10" (older kernels)
+  _fixraw=$(cat "$GPU_F" 2>/dev/null)
+  _fix=$(echo "$_fixraw" | sed -n 's/.*index: *\([0-9-][0-9]*\) *\/ *\([0-9-][0-9]*\).*/\1,\2/p' | head -1)
+  if [ -z "$_fix" ]; then
+    case "$_fixraw" in
+      *disabled*|"") _fix="-1,-1";;
+      *) _fix=$(echo "$_fixraw" | tr ' ' ',' | tr -d '\n');;
+    esac
+  fi
+  echo "gpu.fix=$_fix"
   echo "gpu.ceiling=$(ppm_ceiling)"
   echo "gpu.cool=$(cat "$GPU_C" 2>/dev/null || echo -1)"
   _gmax=$(cat "$GPU_D/max_freq" 2>/dev/null || echo 0); isnum "$_gmax" || _gmax=0
@@ -581,7 +602,11 @@ print_snapshot() {
   echo "gpu.min=$((_gmin / 1000))"
   echo "gpu.cur=$((_gcur / 1000))"
   echo "gpu.gov=$(cat "$GPU_D/governor" 2>/dev/null || echo unknown)"
-  echo "gpu.ged=$(cat /sys/kernel/ged/hal/current_freqency 2>/dev/null || echo 0)"
+  # GED reports "<opp_index> <freq_khz>" on rodin (e.g. "21 754000").
+  _gedraw=$(cat /sys/kernel/ged/hal/current_freqency 2>/dev/null)
+  _gedfreq=$(echo "$_gedraw" | awk '{print $NF}')
+  isnum "$_gedfreq" || _gedfreq=0
+  echo "gpu.ged=$_gedfreq"
   echo "gpu.real=$(gpu_real_freq)"
   echo "gpu.util=$(awk '{print $1}' "$GPU_UTIL" 2>/dev/null || echo 0)"
 

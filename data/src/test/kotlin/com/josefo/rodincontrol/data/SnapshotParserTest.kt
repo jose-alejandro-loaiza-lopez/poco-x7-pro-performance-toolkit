@@ -107,6 +107,7 @@ class SnapshotParserTest {
         assertFalse(snapshot.gpu.ceilingMismatch)
         assertEquals(1040, snapshot.gpu.currentFreqKHz / 1000)
         assertEquals(87, snapshot.gpu.utilizationPercent)
+        assertEquals(1040, snapshot.gpu.gedFreqKHz / 1000)
 
         assertEquals("Not charging", snapshot.battery.status)
         assertEquals(64, snapshot.battery.capacityPercent)

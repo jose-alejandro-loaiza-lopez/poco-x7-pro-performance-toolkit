@@ -73,6 +73,10 @@
     <string name="dashboard_loading">Reading device state…</string>
     <string name="dashboard_disclaimer">Runtime changes only: they are lost after reboot. Boot, AVB and system partitions are not modified.</string>
     <string name="dashboard_error">Error: %1$s</string>
+    <string name="dashboard_batt_charging">Charging</string>
+    <string name="dashboard_batt_discharging">Discharging</string>
+    <string name="dashboard_batt_full">Full</string>
+    <string name="dashboard_batt_not_charging">Not charging</string>
     <string name="dashboard_guard_ever_triggered">Last thermal guard trigger: %1$s</string>
     <string name="dashboard_watch_ever_triggered">Last watchdog trigger: %1$s</string>
     <string name="dashboard_gpu_opp_10">OPP 10</string>

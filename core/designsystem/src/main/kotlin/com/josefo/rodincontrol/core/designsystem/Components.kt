@@ -159,7 +159,7 @@ fun MetricTile(
         color = RodinPalette.SurfaceHigh.copy(alpha = 0.7f),
         border = BorderStroke(1.dp, RodinPalette.Outline.copy(alpha = 0.65f)),
     ) {
-        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
@@ -171,10 +171,15 @@ fun MetricTile(
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     text = value,
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = if (value.length >= 4) {
+                        MaterialTheme.typography.titleLarge
+                    } else {
+                        MaterialTheme.typography.headlineSmall
+                    },
                     fontWeight = FontWeight.Bold,
                     color = color,
                     maxLines = 1,
+                    softWrap = false,
                 )
                 if (!unit.isNullOrBlank()) {
                     Spacer(Modifier.width(3.dp))
@@ -182,7 +187,9 @@ fun MetricTile(
                         text = unit,
                         style = MaterialTheme.typography.labelMedium,
                         color = color.copy(alpha = 0.8f),
-                        modifier = Modifier.padding(bottom = 3.dp),
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(bottom = 2.dp),
                     )
                 }
             }

@@ -40,7 +40,27 @@ cd rodin-control
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-También puedes abrir el proyecto en Android Studio (Ladybug o superior) y ejecutar la configuración `app`, o descargar el APK debug desde **Releases** si está publicado.
+También puedes abrir el proyecto en Android Studio (Ladybug o superior) y ejecutar la configuración `app`, o descargar el **APK release firmado** desde **Releases**.
+
+### Compilar release firmada
+
+Crea `key.properties` en la raíz del proyecto (está en `.gitignore`) con:
+
+```properties
+storePassword=...
+keyPassword=...
+keyAlias=...
+storeFile=C:/ruta/a/tu-keystore.jks
+```
+
+y ejecuta:
+
+```bash
+./gradlew assembleRelease
+# APK: app/build/outputs/apk/release/app-release.apk
+```
+
+Si `key.properties` no existe, `assembleRelease` genera un APK sin firmar y `assembleDebug` sigue funcionando normal.
 
 Al abrir la app por primera vez, KernelSU/Magisk pedirá permiso de superusuario. La app instala su motor shell embebido en `/data/local/tmp/rodin-control/rodin.sh` (solo `/data/local/tmp`, nada en `/system`, `/vendor` ni boot). Si deniegas el acceso, vuelve a concederlo y la app reintentará automáticamente.
 
@@ -166,6 +186,8 @@ Pruebas unitarias incluidas (JVM, sin dispositivo):
 
 - `domain`: `ProfileValidatorTest` (reglas de perfiles integrados, rangos, OPP, invariantes) y `ApplyProfileUseCaseTest` (propagación de guardia térmica, validación previa, fallo root no marca perfil activo).
 - `data`: `SnapshotParserTest` (parseo de snapshot, unidades, mismatch de ceiling, cálculo de carga por cluster, roundtrip DTO ↔ dominio).
+
+El workflow `.github/workflows/android.yml` ejecuta pruebas, lint y build debug en cada push/PR y publica el APK debug como artefacto.
 
 ## Estructura de almacenamiento local
 

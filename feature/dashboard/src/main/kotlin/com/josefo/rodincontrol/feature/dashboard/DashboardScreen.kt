@@ -664,9 +664,16 @@ private fun SystemCard(snapshot: DeviceSnapshot, settings: AppSettings) {
         }
         SystemDivider()
 
+        val batteryStatus = when (snapshot.battery.status.trim().lowercase()) {
+            "charging" -> stringResource(R.string.dashboard_batt_charging)
+            "discharging" -> stringResource(R.string.dashboard_batt_discharging)
+            "full" -> stringResource(R.string.dashboard_batt_full)
+            "not charging" -> stringResource(R.string.dashboard_batt_not_charging)
+            else -> snapshot.battery.status.ifBlank { "—" }
+        }
         val batteryText = buildString {
             snapshot.battery.capacityPercent?.let { append("$it% · ") }
-            append(snapshot.battery.status.ifBlank { "—" })
+            append(batteryStatus)
         }
         StatusRow(stringResource(R.string.system_battery)) {
             Text(
