@@ -1,6 +1,8 @@
 package com.josefo.rodincontrol.app
 
+import android.content.Context
 import android.os.PowerManager
+import android.provider.Settings
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -98,11 +100,14 @@ fun OnboardingScreen(
     val powerManager = remember(context) {
         context.getSystemService(PowerManager::class.java)
     }
+    val hyperOsDevice = remember(context) { isHyperOsDevice(context) }
     var accepted by rememberSaveable { mutableStateOf(false) }
     var finishing by remember { mutableStateOf(false) }
     var finishError by remember { mutableStateOf<String?>(null) }
     var batteryUnrestricted by remember {
-        mutableStateOf(powerManager?.isIgnoringBatteryOptimizations(packageName) == true)
+        mutableStateOf(
+            isBatteryFullyUnrestricted(context, powerManager, packageName, hyperOsDevice),
+        )
     }
     var batteryBusy by remember { mutableStateOf(false) }
     var batteryError by remember { mutableStateOf<String?>(null) }
@@ -302,4 +307,23 @@ fun OnboardingScreen(
             }
         }
     }
+}
+
+private fun isHyperOsDevice(context: Context): Boolean = runCatching {
+    context.packageManager.getPackageInfo("com.miui.powerkeeper", 0)
+    true
+}.getOrDefault(false)
+
+private fun isBatteryFullyUnrestricted(
+    context: Context,
+    powerManager: PowerManager?,
+    packageName: String,
+    hyperOsDevice: Boolean,
+): Boolean {
+    if (powerManager?.isIgnoringBatteryOptimizations(packageName) != true) return false
+    if (!hyperOsDevice) return true
+    return runCatching {
+        val list = Settings.System.getString(context.contentResolver, "MILLET_NO_RESTRICT_APP")
+        list?.split(',')?.any { it.trim() == packageName } == true
+    }.getOrDefault(false)
 }

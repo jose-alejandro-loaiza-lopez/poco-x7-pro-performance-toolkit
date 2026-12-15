@@ -1269,18 +1269,50 @@ cmd_watch_stop() {
 }
 
 cmd_battery_optimization_ignore() {
-  # Adds the app to Android's Doze/battery-optimization whitelist. Runtime
-  # system setting only; does not touch boot, AVB or system partitions.
+  # Disables both Android battery optimization and HyperOS/MIUI PowerKeeper
+  # restrictions for the app. Runtime system settings only; nothing on boot,
+  # AVB or system partitions is modified.
   _pkg=${1:-}
   case "$_pkg" in
     ""|*[!A-Za-z0-9._]*) fail invalid_args ;;
   esac
+
+  # 1) Android Doze / battery-optimization whitelist.
   dumpsys deviceidle whitelist +"$_pkg" >/dev/null 2>&1 || fail battery_optimization_failed
-  if dumpsys deviceidle whitelist 2>/dev/null | grep -q ",${_pkg},"; then
-    echo "battery_optimization=1"
+  dumpsys deviceidle whitelist 2>/dev/null | grep -q ",${_pkg}," || fail battery_optimization_failed
+  echo "android_battery_optimization=1"
+
+  # 2) HyperOS/MIUI PowerKeeper per-app policy = No restrictions.
+  if pm path com.miui.powerkeeper >/dev/null 2>&1; then
+    _hy_uri="content://com.miui.powerkeeper.configure/userTable"
+    _hy_row=$(content query --uri "$_hy_uri" --where "pkgName='$_pkg'" 2>/dev/null)
+    if [ -n "$_hy_row" ] && ! printf '%s\n' "$_hy_row" | grep -q 'bgControl=noRestrict'; then
+      content update --uri "$_hy_uri" --where "pkgName='$_pkg'" \
+        --bind bgControl:s:noRestrict >/dev/null 2>&1
+      _hy_row=$(content query --uri "$_hy_uri" --where "pkgName='$_pkg'" 2>/dev/null)
+    fi
+    if [ -z "$_hy_row" ]; then
+      content insert --uri "$_hy_uri" \
+        --bind userId:i:0 --bind pkgName:s:"$_pkg" \
+        --bind bgControl:s:noRestrict --bind bgDelayMin:i:-2 >/dev/null 2>&1
+      _hy_row=$(content query --uri "$_hy_uri" --where "pkgName='$_pkg'" 2>/dev/null)
+    fi
+    if printf '%s\n' "$_hy_row" | grep -q 'bgControl=noRestrict'; then
+      echo "hyperos_no_restrict=1"
+      # HyperOS background autostart permission (MIUIOP 10008), best effort.
+      if cmd appops set "$_pkg" 10008 allow >/dev/null 2>&1; then
+        echo "hyperos_autostart=1"
+      else
+        echo "hyperos_autostart=0"
+      fi
+    else
+      fail hyperos_battery_failed
+    fi
   else
-    fail battery_optimization_failed
+    echo "hyperos_no_restrict=skip"
   fi
+
+  echo "battery_optimization=1"
 }
 
 usage() {
