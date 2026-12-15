@@ -633,33 +633,40 @@ refresh_apply_props() {
   refresh_resetprop ro.vendor.display.video_or_camera_fps.support false
 }
 refresh_apply_settings() { # hz
-  _hz=$1
-  refresh_setting system thermal_limit_refresh_rate "$_hz"
-  refresh_setting system min_refresh_rate "$_hz"
-  refresh_setting system peak_refresh_rate "$_hz"
-  refresh_setting secure user_refresh_rate "$_hz"
-  refresh_setting secure miui_refresh_rate "$_hz"
+  _r_hz=$1
+  # Write peak before min so the transient min>peak combination never occurs.
+  refresh_setting system thermal_limit_refresh_rate "$_r_hz"
+  refresh_setting system peak_refresh_rate "$_r_hz"
+  refresh_setting secure user_refresh_rate "$_r_hz"
+  refresh_setting secure miui_refresh_rate "$_r_hz"
+  refresh_setting system min_refresh_rate "$_r_hz"
   refresh_setting secure support_highfps 1
   refresh_setting system is_smart_fps 0
 }
 refresh_apply_display() { # hz
-  _hz=$1
-  _w=$REFRESH_W
-  _h=$REFRESH_H
-  _dims=$(dumpsys SurfaceFlinger 2>/dev/null | grep -m1 'activeMode=' | sed -n 's/.*resolution=\([0-9][0-9]*\)x\([0-9][0-9]*\).*/\1 \2/p')
-  if [ -n "$_dims" ]; then
-    set -- $_dims
-    [ -n "${1:-}" ] && [ -n "${2:-}" ] && { _w=$1; _h=$2; }
+  _r_hz=$1
+  _r_w=$REFRESH_W
+  _r_h=$REFRESH_H
+  _r_dims=$(dumpsys SurfaceFlinger 2>/dev/null | grep -m1 'activeMode=' | sed -n 's/.*resolution=\([0-9][0-9]*\)x\([0-9][0-9]*\).*/\1 \2/p')
+  if [ -n "$_r_dims" ]; then
+    set -- $_r_dims
+    [ -n "${1:-}" ] && [ -n "${2:-}" ] && { _r_w=$1; _r_h=$2; }
   fi
-  cmd display set-user-preferred-display-mode "$_w" "$_h" "$_hz" >/dev/null 2>&1
+  # DisplayManager matches the fps float exactly (e.g. 120.00001, not 120),
+  # so take the real mode fps from the HAL's supportedModes list.
+  _r_rate=$(dumpsys display 2>/dev/null | grep -m1 'DisplayDeviceInfo{"' \
+    | grep -o 'fps=[0-9.]*' | sed 's/^fps=//' \
+    | awk -v t="$_r_hz" '{ d=$1-t; if (d<0) d=-d; if (d<0.05) { print $1; exit } }')
+  [ -n "$_r_rate" ] || _r_rate=$_r_hz
+  cmd display set-user-preferred-display-mode "$_r_w" "$_r_h" "$_r_rate" >/dev/null 2>&1
   cmd display set-match-content-frame-rate-pref 0 >/dev/null 2>&1
 }
 refresh_current_hz() {
   dumpsys SurfaceFlinger 2>/dev/null | grep -m1 'activeMode=' | sed -n 's/.*vsyncRate=\([0-9.]*\).*/\1/p'
 }
 refresh_store_hz() {
-  _hz=$(refresh_current_hz)
-  [ -n "$_hz" ] && echo "$_hz" > "$REFRESH_HZ" 2>/dev/null
+  _r_cur=$(refresh_current_hz)
+  [ -n "$_r_cur" ] && echo "$_r_cur" > "$REFRESH_HZ" 2>/dev/null
 }
 refresh_hz_matches() { # target current
   awk -v t="$1" -v c="${2:-}" 'BEGIN { if (c == "") exit 1; d = t - c; if (d < 0) d = -d; exit !(d <= 1.5) }'
@@ -694,11 +701,11 @@ refresh_daemon() { # hz
     refresh_setting secure miui_refresh_rate "$_target"
     _i=$((_i + 1))
     if [ $((_i % 10)) -eq 0 ]; then
-      _hz=$(refresh_current_hz)
-      [ -n "$_hz" ] && echo "$_hz" > "$REFRESH_HZ" 2>/dev/null
-      if ! refresh_hz_matches "$_target" "${_hz:-}"; then
+      _cur_hz=$(refresh_current_hz)
+      [ -n "$_cur_hz" ] && echo "$_cur_hz" > "$REFRESH_HZ" 2>/dev/null
+      if ! refresh_hz_matches "$_target" "${_cur_hz:-}"; then
+        log_msg "$REFRESH_LOG" "SF en ${_cur_hz:-?} Hz -> re-forzado ${_target} Hz"
         refresh_apply_display "$_target"
-        log_msg "$REFRESH_LOG" "SF en ${_hz:-?} Hz -> re-forzado ${_target} Hz"
       fi
     fi
     sleep 2

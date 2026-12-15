@@ -175,7 +175,7 @@ Arquitectura limpia, multi-módulo y MVVM con flujo unidireccional (UDF):
 | `feature:cpu` | Android Lib | Editor y aplicación de CPU (governor, rangos, QoS, `mi_thermald`, vigilante). |
 | `feature:gpu` | Android Lib | Tabla OPP, fijado/restauración de GPU, estado y avisos de ceiling. |
 | `feature:profiles` | Android Lib | Lista, editor, duplicado, borrado, reset, export/import JSON. |
-| `feature:settings` | Android Lib | `force120`, guardia térmica, vigilante, general, dispositivo/seguridad. |
+| `feature:settings` | Android Lib | Tasa de refresco forzada (30/60/90/120 Hz), límites POWERHAL GPU/CPU, guardia térmica, vigilante, general, repositorio y dispositivo/seguridad. |
 | `app` | Android App | `MainActivity`, navegación Compose, `AppContainer`, tema Android/icono. |
 
 ### Motor shell embebido
@@ -215,8 +215,8 @@ Detalles de seguridad del motor:
 
 Pruebas unitarias incluidas (JVM, sin dispositivo):
 
-- `domain`: `ProfileValidatorTest` (reglas de perfiles integrados, rangos, OPP, invariantes) y `ApplyProfileUseCaseTest` (propagación de guardia térmica, validación previa, fallo root no marca perfil activo).
-- `data`: `SnapshotParserTest` (parseo de snapshot, unidades, mismatch de ceiling, cálculo de carga por cluster, roundtrip DTO ↔ dominio).
+- `domain`: `ProfileValidatorTest` (reglas de perfiles integrados, rangos, OPP, refresco, invariantes) y `ApplyProfileUseCaseTest` (propagación de guardia térmica, validación previa, Stock de solo lectura, validación de tasas, fallo root no marca perfil activo).
+- `data`: `SnapshotParserTest` (parseo de snapshot, unidades, mismatch de ceiling, crecimiento POWERHAL, refresco y compatibilidad legacy, cálculo de carga por cluster, roundtrip DTO ↔ dominio).
 
 El workflow `.github/workflows/android.yml` ejecuta pruebas, lint y build debug en cada push/PR y publica el APK debug como artefacto.
 
