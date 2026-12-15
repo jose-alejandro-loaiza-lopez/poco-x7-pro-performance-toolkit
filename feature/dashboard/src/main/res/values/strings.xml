@@ -37,6 +37,7 @@
     <string name="dashboard_gpu_ceiling_mismatch">Thermal HAL is clamping the GPU</string>
     <string name="dashboard_gpu_cooling">Cooling: %1$d</string>
     <string name="dashboard_gpu_devfreq">devfreq: %1$s</string>
+    <string name="dashboard_gpu_devfreq_dummy">devfreq: dummy (fixed OPP control)</string>
     <string name="dashboard_gpu_unavailable">GPU not detected</string>
     <string name="dashboard_temps_title">Temperatures</string>
     <string name="temp_gpu">GPU</string>

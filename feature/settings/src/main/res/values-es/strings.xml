@@ -7,7 +7,7 @@
     <string name="settings_error">Error: %1$s</string>
 
     <string name="settings_refresh_title">Tasa de refresco forzada</string>
-    <string name="settings_refresh_desc">Fija la pantalla a 30, 60, 90 o 120 Hz con un watchdog de HyperOS. Elige Off para dejar de forzar y volver al refresco automático.</string>
+    <string name="settings_refresh_desc">Fija la pantalla a 30, 60, 90 o 120 Hz usando el modo preferido de Android y los ajustes de refresco del sistema correspondientes, sin vigilante en segundo plano. Elige Off para dejar de forzar y volver al refresco automático.</string>
     <string name="settings_refresh_active">Activo · %1$s Hz</string>
     <string name="settings_refresh_inactive">Inactivo</string>
     <string name="settings_refresh_off">Off</string>
@@ -15,18 +15,18 @@
     <string name="settings_refresh_enabled_msg">Tasa de refresco forzada a %1$d Hz</string>
     <string name="settings_refresh_disabled_msg">Forzado de tasa de refresco detenido (modo automático)</string>
     <string name="settings_root_needed">Se necesita root para estos controles.</string>
-    <string name="settings_powerhal_title">Límite POWERHAL de GPU (juegos)</string>
-    <string name="settings_powerhal_desc">Los perfiles de energía por app de MediaTek/Xiaomi pueden recortar la GPU al abrir un juego (p. ej. Genshin Impact queda limitado a OPP 21 = 754 MHz por el limitador 12 de POWERHAL). Evadirlo desactiva el techo de GPU de POWERHAL para todas las apps/juegos, sin importar qué juego se abra. Los límites térmicos del kernel/HAL (THERMAL_AP, PEAK_POWER, etc.) siguen activos. Se restaura con perfil stock, GPU stock o restaurar fábrica.</string>
+    <string name="settings_powerhal_title">Límite POWERHAL de GPU</string>
+    <string name="settings_powerhal_desc">Los perfiles de energía por app de MediaTek/Xiaomi pueden recortar la GPU al abrir un juego o app (p. ej. Genshin Impact queda limitado a OPP 21 = 754 MHz por el limitador 12 de POWERHAL). Evadirlo desactiva el techo de GPU de POWERHAL para todas las apps, sin importar qué app o juego se abra; se aplica al instante sin demonio. Los límites térmicos del kernel/HAL (THERMAL_AP, PEAK_POWER, etc.) siguen activos. Se restaura con perfil stock, GPU stock o restaurar fábrica. Úsalo solo si es necesario.</string>
     <string name="settings_powerhal_bypassed_info">Los límites de GPU de POWERHAL están desactivados para todas las apps. Mantén activa la guardia térmica y vigila las temperaturas, sobre todo con OPPs de GPU altos.</string>
-    <string name="settings_powerhal_toggle">Evitar límite POWERHAL en juegos (todos)</string>
+    <string name="settings_powerhal_toggle">Evitar límite POWERHAL de GPU</string>
     <string name="settings_powerhal_enabled">Activado</string>
     <string name="settings_powerhal_bypassed">Evadido</string>
     <string name="settings_powerhal_bypassed_msg">Límite POWERHAL de GPU evadido</string>
     <string name="settings_powerhal_restored_msg">Límite POWERHAL de GPU restaurado</string>
-    <string name="settings_powerhal_cpu_title">Límite POWERHAL de CPU (juegos)</string>
-    <string name="settings_powerhal_cpu_desc">Los perfiles de energía por app también pueden recortar los clústeres de CPU al abrir un juego (p. ej. Genshin Impact a 1500/2600/2600 MHz). Evadirlo mantiene los límites de CPU de POWERHAL en los máximos de hardware para todas las apps/juegos, de modo que mandan los rangos de CPU elegidos en los perfiles y los límites térmicos del kernel. Se restaura con el perfil stock o restaurar fábrica.</string>
+    <string name="settings_powerhal_cpu_title">Límite POWERHAL de CPU</string>
+    <string name="settings_powerhal_cpu_desc">Los perfiles de energía por app también pueden recortar los clústeres de CPU al abrir un juego o app (p. ej. Genshin Impact a 1500/2600/2600 MHz). Evadirlo mantiene los límites de CPU de POWERHAL en los máximos de hardware para todas las apps, sin importar qué app o juego se abra. Un demonio en segundo plano solo restaura los máximos de hardware cuando POWERHAL aplica un tope; no hace nada si ninguna app está aplicando un tope. Tus rangos de CPU y los límites térmicos del kernel siguen mandando. Se restaura con el perfil stock o restaurar fábrica. Úsalo solo si es necesario.</string>
     <string name="settings_powerhal_cpu_bypassed_info">Los límites de CPU de POWERHAL están desactivados para todas las apps. Tus rangos de CPU y la guardia térmica siguen aplicando; vigila las temperaturas con relojes altos.</string>
-    <string name="settings_powerhal_cpu_toggle">Evitar límite POWERHAL de CPU (todos los juegos)</string>
+    <string name="settings_powerhal_cpu_toggle">Evitar límite POWERHAL de CPU</string>
     <string name="settings_powerhal_cpu_bypassed_msg">Límite POWERHAL de CPU evadido</string>
     <string name="settings_powerhal_cpu_restored_msg">Límite POWERHAL de CPU restaurado</string>
 

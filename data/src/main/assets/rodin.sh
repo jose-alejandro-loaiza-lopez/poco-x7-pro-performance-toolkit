@@ -49,13 +49,27 @@ REFRESH_PID=$STATE_DIR/refresh.pid
 REFRESH_LOG=$STATE_DIR/refresh.log
 REFRESH_HZ=$STATE_DIR/refresh.hz
 REFRESH_TARGET=$STATE_DIR/refresh.target
+REFRESH_SAVED=$STATE_DIR/refresh.saved
 REFRESH_W=1220
 REFRESH_H=2712
 LEGACY_F120_PID=$STATE_DIR/force120.pid
 LEGACY_F120_HZ=$STATE_DIR/force120.hz
+LEGACY_F120_REF_PID=/data/local/tmp/force120.pid
 
 isnum() { case "${1:-}" in ''|*[!0-9]*) return 1;; *) return 0;; esac; }
 negisnum() { case "${1:-}" in ''|-) return 1;; -*) case "${1#-}" in *[!0-9]*) return 1;; esac;; *[!0-9]*) return 1;; esac; return 0; }
+
+# Read a single-line sysfs/procfs file using the shell builtin (no cat fork).
+rd() {
+  RV=""
+  if [ -r "$1" ]; then
+    IFS= read -r RV < "$1" 2>/dev/null || RV=""
+  fi
+}
+rddef() {
+  rd "$1"
+  [ -n "$RV" ] || RV=$2
+}
 
 fail() { echo "error=$1"; exit 1; }
 
@@ -421,7 +435,7 @@ daemon_alive() { # pidfile marker -> echoes pid
 
 pid_file_alive() {
   [ -s "$1" ] || return 1
-  _p=$(cat "$1" 2>/dev/null)
+  IFS= read -r _p < "$1" 2>/dev/null || return 1
   isnum "$_p" || return 1
   [ -d "/proc/$_p" ] || return 1
   return 0
@@ -459,11 +473,11 @@ wait_pidfile() { # pidfile marker
 
 # ---------------------------------------------------------------- Charger / battery
 charger_connected() {
-  s=$(cat "$BATT_STATUS" 2>/dev/null)
-  case "$s" in Charging|Full) return 0;; esac
+  rd "$BATT_STATUS"
+  case "$RV" in Charging|Full) return 0;; esac
   for n in $CHG_ONLINE; do
-    v=$(cat "$n" 2>/dev/null)
-    [ -n "$v" ] && [ "$v" != "0" ] && return 0
+    rd "$n"
+    [ -n "$RV" ] && [ "$RV" != "0" ] && return 0
   done
   return 1
 }
@@ -610,14 +624,20 @@ guard_apply() { # on limit
 }
 
 # ---------------------------------------------------------------- Refresh rate
-# HyperOS refreshes dynamically (panel supports 30/60/90/120 Hz). A watchdog
-# pins the chosen rate through display mode + settings and re-applies if the
-# system drifts. Stopping clears the user-preferred mode and our settings
-# overrides so the system returns to automatic refresh.
+# Apply the chosen rate once through Android's persistent preferred display
+# mode + matching system refresh settings. No watchdog/daemon is spawned:
+# DisplayManager keeps the preferred mode pinned by itself. Stock values are
+# saved the first time forcing is enabled and restored on Off/stock.
 refresh_setting() { # namespace key value
-  _cur=$(settings get "$1" "$2" 2>/dev/null)
-  if [ "$_cur" != "$3" ]; then
-    settings put "$1" "$2" "$3" >/dev/null 2>&1 && log_msg "$REFRESH_LOG" "settings $1/$2: $_cur -> $3"
+  _rf_cur=$(settings get "$1" "$2" 2>/dev/null)
+  if [ "$_rf_cur" != "$3" ]; then
+    settings put "$1" "$2" "$3" >/dev/null 2>&1 && log_msg "$REFRESH_LOG" "settings $1/$2: $_rf_cur -> $3"
+  fi
+}
+refresh_delete_setting() { # namespace key
+  _rf_cur=$(settings get "$1" "$2" 2>/dev/null)
+  if [ -n "$_rf_cur" ] && [ "$_rf_cur" != "null" ]; then
+    settings delete "$1" "$2" >/dev/null 2>&1 && log_msg "$REFRESH_LOG" "settings $1/$2 deleted"
   fi
 }
 refresh_resetprop() { # key value
@@ -633,145 +653,181 @@ refresh_apply_props() {
   refresh_resetprop ro.vendor.display.video_or_camera_fps.support false
 }
 refresh_apply_settings() { # hz
-  _r_hz=$1
-  # Write peak before min so the transient min>peak combination never occurs.
-  refresh_setting system thermal_limit_refresh_rate "$_r_hz"
-  refresh_setting system peak_refresh_rate "$_r_hz"
-  refresh_setting secure user_refresh_rate "$_r_hz"
-  refresh_setting secure miui_refresh_rate "$_r_hz"
-  refresh_setting system min_refresh_rate "$_r_hz"
+  _rf_hz=$1
+  refresh_setting system thermal_limit_refresh_rate "$_rf_hz"
+  refresh_setting system peak_refresh_rate "$_rf_hz"
+  refresh_setting secure user_refresh_rate "$_rf_hz"
+  refresh_setting secure miui_refresh_rate "$_rf_hz"
+  refresh_setting system min_refresh_rate "$_rf_hz"
   refresh_setting secure support_highfps 1
   refresh_setting system is_smart_fps 0
 }
 refresh_apply_display() { # hz
-  _r_hz=$1
-  _r_w=$REFRESH_W
-  _r_h=$REFRESH_H
-  _r_dims=$(dumpsys SurfaceFlinger 2>/dev/null | grep -m1 'activeMode=' | sed -n 's/.*resolution=\([0-9][0-9]*\)x\([0-9][0-9]*\).*/\1 \2/p')
-  if [ -n "$_r_dims" ]; then
-    set -- $_r_dims
-    [ -n "${1:-}" ] && [ -n "${2:-}" ] && { _r_w=$1; _r_h=$2; }
+  _rf_hz=$1
+  _rf_w=$REFRESH_W
+  _rf_h=$REFRESH_H
+  _rf_dims=$(dumpsys SurfaceFlinger 2>/dev/null | grep -m1 'activeMode=' | sed -n 's/.*resolution=\([0-9][0-9]*\)x\([0-9][0-9]*\).*/\1 \2/p')
+  if [ -n "$_rf_dims" ]; then
+    set -- $_rf_dims
+    [ -n "${1:-}" ] && [ -n "${2:-}" ] && { _rf_w=$1; _rf_h=$2; }
   fi
   # DisplayManager matches the fps float exactly (e.g. 120.00001, not 120),
   # so take the real mode fps from the HAL's supportedModes list.
-  _r_rate=$(dumpsys display 2>/dev/null | grep -m1 'DisplayDeviceInfo{"' \
+  _rf_rate=$(dumpsys display 2>/dev/null | grep -m1 'DisplayDeviceInfo{"' \
     | grep -o 'fps=[0-9.]*' | sed 's/^fps=//' \
-    | awk -v t="$_r_hz" '{ d=$1-t; if (d<0) d=-d; if (d<0.05) { print $1; exit } }')
-  [ -n "$_r_rate" ] || _r_rate=$_r_hz
-  cmd display set-user-preferred-display-mode "$_r_w" "$_r_h" "$_r_rate" >/dev/null 2>&1
+    | awk -v t="$_rf_hz" '{ d=$1-t; if (d<0) d=-d; if (d<0.05) { print $1; exit } }')
+  [ -n "$_rf_rate" ] || _rf_rate=$_rf_hz
+  cmd display set-user-preferred-display-mode "$_rf_w" "$_rf_h" "$_rf_rate" >/dev/null 2>&1
   cmd display set-match-content-frame-rate-pref 0 >/dev/null 2>&1
 }
 refresh_current_hz() {
   dumpsys SurfaceFlinger 2>/dev/null | grep -m1 'activeMode=' | sed -n 's/.*vsyncRate=\([0-9.]*\).*/\1/p'
 }
-refresh_store_hz() {
-  _r_cur=$(refresh_current_hz)
-  [ -n "$_r_cur" ] && echo "$_r_cur" > "$REFRESH_HZ" 2>/dev/null
+refresh_preferred_read() {
+  _rf_pref=$(cmd display get-user-preferred-display-mode 2>/dev/null)
+  case "$_rf_pref" in
+    *null*|"") RF_PREF_HZ="";;
+    *) RF_PREF_HZ=${_rf_pref##* } ; set -- $RF_PREF_HZ; RF_PREF_HZ=${1:-} ;;
+  esac
 }
-refresh_hz_matches() { # target current
-  awk -v t="$1" -v c="${2:-}" 'BEGIN { if (c == "") exit 1; d = t - c; if (d < 0) d = -d; exit !(d <= 1.5) }'
+refresh_preferred_matches() { # hz
+  _rf_pi=${RF_PREF_HZ%%.*}
+  [ -n "$_rf_pi" ] && [ "$_rf_pi" = "$1" ]
 }
 refresh_legacy_stop() {
+  stop_pidfile_daemon "$REFRESH_PID" __refresh
   stop_pidfile_daemon "$LEGACY_F120_PID" __force120
+  stop_pidfile_daemon "$LEGACY_F120_REF_PID" force120
   rm -f "$LEGACY_F120_HZ" 2>/dev/null
 }
-
-refresh_daemon() { # hz
-  ensure_root
-  ensure_state_dir
-  _target=${1:-120}
-  case "$_target" in 30|60|90|120) : ;; *) _target=120;; esac
-  trap 'if [ "$(cat "$REFRESH_PID" 2>/dev/null)" = "$$" ]; then rm -f "$REFRESH_PID"; fi' EXIT
-  trap 'exit 0' INT TERM
-  echo $$ > "$REFRESH_PID"
-  echo "$_target" > "$REFRESH_TARGET" 2>/dev/null
-  log_msg "$REFRESH_LOG" "=== refresh ${_target} Hz INICIO (pid $$) ==="
-  refresh_apply_props
-  refresh_apply_settings "$_target"
-  refresh_apply_display "$_target"
-  refresh_store_hz
-  _i=0
-  while [ -f "$REFRESH_PID" ] && [ "$(cat "$REFRESH_PID" 2>/dev/null)" = "$$" ]; do
-    _tf=$(cat "$REFRESH_TARGET" 2>/dev/null)
-    [ "$_tf" = "$_target" ] || break
-    refresh_setting system thermal_limit_refresh_rate "$_target"
-    refresh_setting system min_refresh_rate "$_target"
-    refresh_setting system peak_refresh_rate "$_target"
-    refresh_setting secure user_refresh_rate "$_target"
-    refresh_setting secure miui_refresh_rate "$_target"
-    _i=$((_i + 1))
-    if [ $((_i % 10)) -eq 0 ]; then
-      _cur_hz=$(refresh_current_hz)
-      [ -n "$_cur_hz" ] && echo "$_cur_hz" > "$REFRESH_HZ" 2>/dev/null
-      if ! refresh_hz_matches "$_target" "${_cur_hz:-}"; then
-        log_msg "$REFRESH_LOG" "SF en ${_cur_hz:-?} Hz -> re-forzado ${_target} Hz"
-        refresh_apply_display "$_target"
-      fi
-    fi
-    sleep 2
+refresh_save_originals() {
+  [ -s "$REFRESH_SAVED" ] && return 0
+  _rf_tmp="$REFRESH_SAVED.tmp"
+  : > "$_rf_tmp" 2>/dev/null || return 1
+  for _rf_spec in \
+    "system thermal_limit_refresh_rate" \
+    "system peak_refresh_rate" \
+    "system min_refresh_rate" \
+    "secure user_refresh_rate" \
+    "secure miui_refresh_rate" \
+    "secure support_highfps" \
+    "system is_smart_fps"
+  do
+    set -- $_rf_spec
+    _rf_v=$(settings get "$1" "$2" 2>/dev/null)
+    [ -n "$_rf_v" ] || _rf_v=null
+    printf 'setting %s %s %s\n' "$1" "$2" "$_rf_v" >> "$_rf_tmp"
   done
-  log_msg "$REFRESH_LOG" "=== refresh FIN (pid $$) ==="
+  for _rf_pk in \
+    persist.sys.smartpower.display_camera_fps_enable \
+    ro.vendor.fps.switch.thermal \
+    ro.vendor.display.video_or_camera_fps.support
+  do
+    _rf_pv=$(getprop "$_rf_pk" 2>/dev/null)
+    [ -n "$_rf_pv" ] || _rf_pv=__unset__
+    printf 'prop %s %s\n' "$_rf_pk" "$_rf_pv" >> "$_rf_tmp"
+  done
+  mv "$_rf_tmp" "$REFRESH_SAVED" 2>/dev/null
+}
+refresh_restore_originals() {
+  [ -s "$REFRESH_SAVED" ] || return 0
+  while read -r _rf_kind _rf_a _rf_b _rf_c; do
+    case "$_rf_kind" in
+      setting)
+        if [ "$_rf_c" = "null" ] || [ -z "$_rf_c" ]; then
+          refresh_delete_setting "$_rf_a" "$_rf_b"
+        else
+          refresh_setting "$_rf_a" "$_rf_b" "$_rf_c"
+        fi
+        ;;
+      prop)
+        [ "$_rf_b" = "__unset__" ] || refresh_resetprop "$_rf_a" "$_rf_b"
+        ;;
+    esac
+  done < "$REFRESH_SAVED"
+  rm -f "$REFRESH_SAVED" 2>/dev/null
+}
+refresh_delete_overrides() {
+  refresh_delete_setting system thermal_limit_refresh_rate
+  refresh_delete_setting system peak_refresh_rate
+  refresh_delete_setting system min_refresh_rate
+  refresh_delete_setting secure user_refresh_rate
+  refresh_delete_setting secure miui_refresh_rate
 }
 
 refresh_start() { # hz
-  _hz=${1:-}
-  case "$_hz" in 30|60|90|120) : ;; *) echo "error=invalid_refresh_rate"; return 1;; esac
+  _rf_target=${1:-}
+  case "$_rf_target" in 30|60|90|120) : ;; *) echo "error=invalid_refresh_rate"; return 1;; esac
   ensure_state_dir
   refresh_legacy_stop
-  if daemon_alive "$REFRESH_PID" __refresh >/dev/null; then
-    _cur_target=$(cat "$REFRESH_TARGET" 2>/dev/null)
-    if [ "$_cur_target" = "$_hz" ]; then
-      return 0
-    fi
-    stop_pidfile_daemon "$REFRESH_PID" __refresh
-  fi
-  rm -f "$REFRESH_PID"
-  echo "$_hz" > "$REFRESH_TARGET" 2>/dev/null
-  # Apply immediately so the UI reflects the change without waiting for a poll.
+  refresh_save_originals || { echo "error=refresh_save_failed"; return 1; }
   refresh_apply_props
-  refresh_apply_settings "$_hz"
-  refresh_apply_display "$_hz"
-  spawn_daemon "$REFRESH_LOG" __refresh "$_hz"
-  wait_pidfile "$REFRESH_PID" __refresh
-  if [ $? -ne 0 ]; then
-    echo "error=refresh_start_failed"
+  refresh_apply_settings "$_rf_target"
+  refresh_preferred_read
+  if ! refresh_preferred_matches "$_rf_target"; then
+    refresh_apply_display "$_rf_target"
+  fi
+  # Verify DisplayManager accepted the preferred mode before claiming success.
+  refresh_preferred_read
+  if ! refresh_preferred_matches "$_rf_target"; then
+    log_msg "$REFRESH_LOG" "ERROR preferred=${RF_PREF_HZ:-none} target=${_rf_target}"
+    echo "error=refresh_apply_failed"
     return 1
   fi
+  echo "$_rf_target" > "$REFRESH_TARGET" 2>/dev/null
+  log_msg "$REFRESH_LOG" "=== refresh ${_rf_target} Hz aplicado (sin watchdog) ==="
   return 0
 }
 
 refresh_stop() {
-  stop_pidfile_daemon "$REFRESH_PID" __refresh
   refresh_legacy_stop
-  rm -f "$REFRESH_HZ" "$REFRESH_TARGET" 2>/dev/null
+  if [ -s "$REFRESH_SAVED" ]; then
+    refresh_restore_originals
+  elif [ -f "$REFRESH_TARGET" ] || [ -f "$REFRESH_HZ" ] || [ -f "$LEGACY_F120_HZ" ]; then
+    refresh_delete_overrides
+  fi
+  rm -f "$REFRESH_HZ" "$REFRESH_TARGET" "$REFRESH_PID" 2>/dev/null
   cmd display clear-user-preferred-display-mode >/dev/null 2>&1
-  settings delete system thermal_limit_refresh_rate >/dev/null 2>&1
-  settings delete system min_refresh_rate >/dev/null 2>&1
-  settings delete system peak_refresh_rate >/dev/null 2>&1
-  settings delete secure user_refresh_rate >/dev/null 2>&1
-  settings delete secure miui_refresh_rate >/dev/null 2>&1
   return 0
 }
 
 # ---------------------------------------------------------------- Snapshot
 print_snapshot() {
   echo "ok=1"
-  echo "root=$(id -u 2>/dev/null)"
-  echo "device=$(getprop ro.product.device 2>/dev/null | tr ' ' '_')"
+  # The dispatcher already verified root before calling print_snapshot.
+  echo "root=0"
+  echo "device=$(getprop ro.product.device 2>/dev/null)"
   echo "sdk=$(getprop ro.build.version.sdk 2>/dev/null)"
   echo "mi_thermald=$(svc_state)"
-  echo "govs=$(get_govs | tr ' ' ',' | sed 's/,*$//')"
-  [ -r "$GPU_TBL" ] && echo "gpu.present=1" || echo "gpu.present=0"
+  rd "$BASE/policy0/scaling_available_governors"
+  _gov_list=""
+  for _g in $RV; do
+    _gov_list="${_gov_list:+$_gov_list,}$_g"
+  done
+  echo "govs=$_gov_list"
+  if [ -r "$GPU_TBL" ]; then echo "gpu.present=1"; else echo "gpu.present=0"; fi
 
   for p in $POL; do
     d=$BASE/policy$p
-    echo "cpu.$p.cur=$(cat "$d/scaling_cur_freq" 2>/dev/null || echo 0)"
-    echo "cpu.$p.min=$(cat "$d/scaling_min_freq" 2>/dev/null || echo 0)"
-    echo "cpu.$p.max=$(cat "$d/scaling_max_freq" 2>/dev/null || echo 0)"
-    echo "cpu.$p.hwmin=$(cat "$d/cpuinfo_min_freq" 2>/dev/null || echo 0)"
-    echo "cpu.$p.hwmax=$(cat "$d/cpuinfo_max_freq" 2>/dev/null || echo 0)"
-    echo "cpu.$p.gov=$(cat "$d/scaling_governor" 2>/dev/null || echo unknown)"
-    echo "cpu.$p.freqs=$(cat "$d/scaling_available_frequencies" 2>/dev/null | sed 's/^ *//; s/ *$//' | tr ' ' ',')"
+    rddef "$d/scaling_cur_freq" 0; echo "cpu.$p.cur=$RV"
+    rddef "$d/scaling_min_freq" 0; echo "cpu.$p.min=$RV"
+    rddef "$d/scaling_max_freq" 0; echo "cpu.$p.max=$RV"
+    rddef "$d/cpuinfo_min_freq" 0; echo "cpu.$p.hwmin=$RV"
+    rddef "$d/cpuinfo_max_freq" 0; echo "cpu.$p.hwmax=$RV"
+    rddef "$d/scaling_governor" unknown; echo "cpu.$p.gov=$RV"
+    rd "$d/scaling_available_frequencies"
+    _freq_list=""
+    if [ -n "$RV" ]; then
+      set -f
+      _old_ifs=$IFS
+      IFS=' '
+      set -- $RV
+      IFS=','
+      _freq_list="$*"
+      IFS=$_old_ifs
+      set +f
+    fi
+    echo "cpu.$p.freqs=$_freq_list"
   done
 
   awk '
@@ -793,53 +849,114 @@ print_snapshot() {
   #   "[GPUFREQ-DEBUG] fix GPU/STACK OPP index is disabled"
   #   "[GPUFREQ-DEBUG] fix GPU/STACK OPP index: 21/21"
   #   "-1 -1" / "10 10" (older kernels)
-  _fixraw=$(cat "$GPU_F" 2>/dev/null)
-  _fix=$(echo "$_fixraw" | sed -n 's/.*index: *\([0-9-][0-9]*\) *\/ *\([0-9-][0-9]*\).*/\1,\2/p' | head -1)
-  if [ -z "$_fix" ]; then
-    case "$_fixraw" in
-      *disabled*|"") _fix="-1,-1";;
-      *) _fix=$(echo "$_fixraw" | tr ' ' ',' | tr -d '\n');;
-    esac
+  rd "$GPU_F"; _fixraw=$RV
+  case "$_fixraw" in
+    *disabled*|"") _fix="-1,-1";;
+    *index:*)
+      _fixrest=${_fixraw#*index:}
+      _pair=""
+      for _ptok in $_fixrest; do _pair=$_ptok; break; done
+      _f1=${_pair%%/*}; _f2=${_pair#*/}
+      [ "$_f2" = "$_pair" ] && _f2=""
+      case "$_f1" in ''|*[!0-9-]*) _f1=-1;; esac
+      case "$_f2" in ''|*[!0-9-]*) _f2=-1;; esac
+      _fix="$_f1,$_f2"
+      ;;
+    *)
+      _fix=""
+      for _ftok in $_fixraw; do
+        _fix="${_fix:+$_fix,}$_ftok"
+      done
+      ;;
+  esac
+  echo "gpu.fix=${_fix:--1,-1}"
+
+  # Read gpufreq_status once for both the PPM ceiling and real GPU frequency.
+  _ceiling=-1
+  _real=0
+  if [ -r "$GPU_P" ]; then
+    while IFS= read -r _line; do
+      case "$_line" in
+        *"PPM Ceiling"*)
+          _tmp=${_line#*LimitIndex:}
+          for _tok in $_tmp; do _ceiling=${_tok%,}; break; done
+          ;;
+        *"[GPU   REALOPP]"*)
+          _tmp=${_line#*OutFreq:}
+          for _tok in $_tmp; do _real=${_tok%,}; break; done
+          ;;
+      esac
+    done < "$GPU_P"
   fi
-  echo "gpu.fix=$_fix"
-  echo "gpu.ceiling=$(ppm_ceiling)"
+  echo "gpu.ceiling=$_ceiling"
   # 1 = POWERHAL GPU limiter enabled (factory), 0 = evaded (switch 12 0 1), -1 = unknown
-  _ph=$(awk '$2=="POWERHAL" { print $6; exit }' "$GPU_LIMIT_TABLE" 2>/dev/null)
+  _ph=""
+  if [ -r "$GPU_LIMIT_TABLE" ]; then
+    while IFS= read -r _line; do
+      set -- $_line
+      if [ "${2:-}" = "POWERHAL" ]; then _ph=${6:-}; break; fi
+    done < "$GPU_LIMIT_TABLE"
+  fi
   case "$_ph" in
     0) echo "gpu.powerhal=0";;
     1) echo "gpu.powerhal=1";;
     *) echo "gpu.powerhal=-1";;
   esac
-  pid_file_alive "$CPU_BYPASS_PID" && echo "cpu.powerhal_bypass=1" || echo "cpu.powerhal_bypass=0"
-  echo "gpu.cool=$(cat "$GPU_C" 2>/dev/null || echo -1)"
-  _gmax=$(cat "$GPU_D/max_freq" 2>/dev/null || echo 0); isnum "$_gmax" || _gmax=0
-  _gmin=$(cat "$GPU_D/min_freq" 2>/dev/null || echo 0); isnum "$_gmin" || _gmin=0
-  _gcur=$(cat "$GPU_D/cur_freq" 2>/dev/null || echo 0); isnum "$_gcur" || _gcur=0
+  if pid_file_alive "$CPU_BYPASS_PID"; then
+    echo "cpu.powerhal_bypass=1"
+  else
+    echo "cpu.powerhal_bypass=0"
+  fi
+  rddef "$GPU_C" -1; echo "gpu.cool=$RV"
+  rddef "$GPU_D/max_freq" 0; _gmax=$RV; isnum "$_gmax" || _gmax=0
+  rddef "$GPU_D/min_freq" 0; _gmin=$RV; isnum "$_gmin" || _gmin=0
+  rddef "$GPU_D/cur_freq" 0; _gcur=$RV; isnum "$_gcur" || _gcur=0
   echo "gpu.max=$((_gmax / 1000))"
   echo "gpu.min=$((_gmin / 1000))"
   echo "gpu.cur=$((_gcur / 1000))"
-  echo "gpu.gov=$(cat "$GPU_D/governor" 2>/dev/null || echo unknown)"
+  rddef "$GPU_D/governor" unknown; echo "gpu.gov=$RV"
   # GED reports "<opp_index> <freq_khz>" on rodin (e.g. "21 754000").
-  _gedraw=$(cat /sys/kernel/ged/hal/current_freqency 2>/dev/null)
-  _gedfreq=$(echo "$_gedraw" | awk '{print $NF}')
+  rd /sys/kernel/ged/hal/current_freqency
+  _gedfreq=${RV##* }
   isnum "$_gedfreq" || _gedfreq=0
   echo "gpu.ged=$_gedfreq"
-  echo "gpu.real=$(gpu_real_freq)"
-  echo "gpu.util=$(awk '{print $1}' "$GPU_UTIL" 2>/dev/null || echo 0)"
+  echo "gpu.real=$_real"
+  rd "$GPU_UTIL"
+  _util=${RV%% *}
+  isnum "$_util" || _util=0
+  echo "gpu.util=$_util"
 
-  _bs=$(cat "$BATT_STATUS" 2>/dev/null | tr ' ' '_')
+  rd "$BATT_STATUS"
+  _bs=""
+  for _tok in $RV; do
+    _bs="${_bs:+${_bs}_}$_tok"
+  done
   echo "batt.status=${_bs:-unknown}"
-  echo "batt.cap=$(cat "$BATT_CAP" 2>/dev/null || echo -1)"
+  rddef "$BATT_CAP" -1; echo "batt.cap=$RV"
   charger_connected && echo "batt.charger=1" || echo "batt.charger=0"
 
-  pid_file_alive "$WATCH_PID" && echo "watch.active=1" || echo "watch.active=0"
-  echo "watch.last=$(cat "$WATCH_LAST" 2>/dev/null)"
-  pid_file_alive "$GUARD_PID" && echo "guard.active=1" || echo "guard.active=0"
-  echo "guard.limit=$(cat "$GUARD_LIMIT_FILE" 2>/dev/null || echo 72)"
-  echo "guard.last=$(cat "$GUARD_LAST" 2>/dev/null)"
-  pid_file_alive "$REFRESH_PID" && echo "refresh.active=1" || echo "refresh.active=0"
-  echo "refresh.hz=$(cat "$REFRESH_HZ" 2>/dev/null)"
-  echo "refresh.target=$(cat "$REFRESH_TARGET" 2>/dev/null)"
+  if pid_file_alive "$WATCH_PID"; then echo "watch.active=1"; else echo "watch.active=0"; fi
+  rd "$WATCH_LAST"; echo "watch.last=$RV"
+  if pid_file_alive "$GUARD_PID"; then echo "guard.active=1"; else echo "guard.active=0"; fi
+  rddef "$GUARD_LIMIT_FILE" 72; echo "guard.limit=$RV"
+  rd "$GUARD_LAST"; echo "guard.last=$RV"
+
+  # Refresh forcing is a one-shot persistent preferred display mode: active when
+  # the stored target matches DisplayManager's current user-preferred mode.
+  rd "$REFRESH_TARGET"; _ref_target=$RV
+  _ref_active=0
+  case "$_ref_target" in
+    30|60|90|120)
+      refresh_preferred_read
+      refresh_preferred_matches "$_ref_target" && _ref_active=1
+      ;;
+  esac
+  echo "refresh.active=$_ref_active"
+  _sf=$(dumpsys SurfaceFlinger 2>/dev/null | grep -m1 'activeMode=')
+  _sf_hz=${_sf#*vsyncRate=}
+  _sf_hz=${_sf_hz%% *}
+  echo "refresh.hz=$_sf_hz"
+  echo "refresh.target=$_ref_target"
 
   read_temps
   echo "temp.gpu=$(to_c "$T_GPU")"
@@ -1061,8 +1178,13 @@ cmd_force120() {
     start|restart) cmd_refresh_rate 120;;
     stop) cmd_refresh_rate off;;
     status)
-      pid_file_alive "$REFRESH_PID" && echo "f120=1" || echo "f120=0"
-      echo "refresh.hz=$(cat "$REFRESH_HZ" 2>/dev/null)"
+      refresh_preferred_read
+      if [ -f "$REFRESH_TARGET" ] && refresh_preferred_matches "$(cat "$REFRESH_TARGET" 2>/dev/null)"; then
+        echo "f120=1"
+      else
+        echo "f120=0"
+      fi
+      echo "refresh.hz=$(refresh_current_hz)"
       ;;
     *) fail invalid_args;;
   esac
@@ -1137,6 +1259,6 @@ case "$cmd" in
   __watch) watch_daemon;;
   __guard) guard_daemon "${1:-72}";;
   __cpubypass) cpu_bypass_daemon;;
-  __refresh) refresh_daemon "${1:-120}";;
+  __refresh) exit 0;;
   *) fail unknown_command;;
 esac

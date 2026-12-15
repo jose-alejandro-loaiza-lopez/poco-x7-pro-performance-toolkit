@@ -10,7 +10,7 @@ import com.josefo.rodincontrol.core.model.RefreshRates
 import com.josefo.rodincontrol.core.model.ThermalMode
 import kotlinx.serialization.Serializable
 
-const val PROFILES_SCHEMA_VERSION = 3
+const val PROFILES_SCHEMA_VERSION = 4
 
 @Serializable
 data class ProfilesFileDto(

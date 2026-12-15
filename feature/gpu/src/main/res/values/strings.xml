@@ -14,13 +14,14 @@
     <string name="gpu_temp">GPU temp</string>
     <string name="gpu_ceiling">PPM ceiling: OPP %1$d</string>
     <string name="gpu_ceiling_mismatch">The thermal HAL is clamping the GPU (ceiling OPP %1$d). The requested OPP could not be held; lower the target or restore stock.</string>
-    <string name="gpu_ceiling_powerhal_hint">MediaTek POWERHAL is clamping the GPU (ceiling OPP %1$d), which usually happens when opening games with a per-app power profile (e.g. Genshin Impact at 754 MHz). Enable "Evade POWERHAL limit" to ignore it for every game.</string>
-    <string name="gpu_powerhal_title">Evade POWERHAL GPU limit (all games)</string>
-    <string name="gpu_powerhal_desc">Disables the MediaTek POWERHAL GPU ceiling (limiter 12) for every app/game, no matter which game applies a per-app cap. Kernel/HAL thermal limits and PEAK_POWER remain active. Restored by stock profile/restore.</string>
+    <string name="gpu_ceiling_powerhal_hint">MediaTek POWERHAL is clamping the GPU (ceiling OPP %1$d), which usually happens when opening apps or games with a per-app power profile (e.g. Genshin Impact at 754 MHz). Enable "Evade POWERHAL limit" to ignore it in all apps.</string>
+    <string name="gpu_powerhal_title">Evade POWERHAL GPU limit</string>
+    <string name="gpu_powerhal_desc">Disables the MediaTek POWERHAL GPU ceiling (limiter 12) for all apps, so per-app profiles (e.g. Genshin Impact at 754 MHz) cannot clamp the GPU whatever app or game is open. Applies immediately (no daemon needed); kernel/HAL thermal limits and PEAK_POWER remain active. Restored by stock profile/restore. Use only when needed.</string>
     <string name="gpu_powerhal_bypassed_msg">POWERHAL GPU limit evaded</string>
     <string name="gpu_powerhal_restored_msg">POWERHAL GPU limit restored</string>
     <string name="gpu_cooling">Cooling: %1$d</string>
     <string name="gpu_devfreq">devfreq: %1$s</string>
+    <string name="gpu_devfreq_dummy">devfreq: dummy (fixed OPP control)</string>
     <string name="gpu_selection_title">Target OPP</string>
     <string name="gpu_selected_value">OPP %1$d · %2$d MHz</string>
     <string name="gpu_selection_none">Select an OPP from the table</string>

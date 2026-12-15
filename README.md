@@ -12,14 +12,14 @@ Aplicación Android **Kotlin + Jetpack Compose** para controlar en runtime las f
 - **CPU:** governor (desde los disponibles del kernel), límites mínimo/máximo por clúster con sliders discretos sobre las frecuencias reales, liberación de QoS de MediaTek (`thermal_message/cpu_limits`), evasión del límite POWERHAL de CPU, control de `mi_thermald` y watchdog de carga. Al volver a la pestaña CPU el editor se sincroniza con los cambios aplicados desde otras pantallas.
 - **GPU:** tabla OPP completa leída del kernel, fijado de OPP con la misma secuencia segura de escrituras de los scripts originales (con reintento si el HAL térmico pisa el límite), restauración a stock (754 MHz + `mi_thermald`), evasión del límite POWERHAL de GPU y aviso de `ceiling` cuando el thermal HAL limita la GPU.
 - **Perfiles:** 4 perfiles integrados (Stock, Eco, Rendimiento, Gaming). **Stock es el único bloqueado y no editable**; el resto y los personalizados se pueden editar, duplicar, eliminar (los personalizados), crear desde cero, exportar e importar en JSON y restablecer a fábrica.
-- **Evadir límite POWERHAL de GPU (cualquier juego):** MediaTek/Xiaomi aplica perfiles de energía por app (por ejemplo, Genshin Impact queda limitado por POWERHAL al OPP 21 = 754 MHz aunque fijes 1300 MHz). La opción **“Evitar límite POWERHAL”** desactiva solo el techo de GPU de POWERHAL (limitador 12) mediante el nodo de depuración del kernel (`switch 12 0 1` en `/proc/gpufreqv2/limit_table`), sin importar qué juego lo aplique. Disponible como interruptor en **Ajustes** y **GPU**, y como campo de perfil (activado por defecto en **Gaming**). Se restaura automáticamente con perfiles stock/GPU stock/restaurar fábrica. Los límites térmicos del kernel/HAL (`THERMAL_AP`, `PEAK_POWER`, etc.) siguen activos.
-- **Evadir límite POWERHAL de CPU (cualquier juego):** los perfiles por app también recortan la CPU (Genshin Impact a 1500/2600/2600 MHz). La opción **“Evitar límite POWERHAL de CPU”** mantiene `/proc/powerhal_cpu_ctrl/perfserv_freq` en los máximos de hardware con un demonio que corrige las reaplicaciones de POWERHAL. Disponible en **Ajustes**, **CPU** y como campo de perfil (activado por defecto en **Rendimiento** y **Gaming**). Tus rangos de CPU y los límites térmicos siguen mandando; se restaura con stock/fábrica.
+- **Evadir límite POWERHAL de GPU (todas las apps):** MediaTek/Xiaomi aplica perfiles de energía por app (por ejemplo, Genshin Impact queda limitado por POWERHAL al OPP 21 = 754 MHz aunque fijes 1300 MHz). La opción **“Evitar límite POWERHAL de GPU”** desactiva solo el techo de GPU de POWERHAL (limitador 12) mediante el nodo de depuración del kernel (`switch 12 0 1` en `/proc/gpufreqv2/limit_table`), sin importar qué app o juego lo aplique; se aplica al instante sin demonio. Disponible como interruptor en **Ajustes** y **GPU**, y como campo de perfil (**desactivado por defecto**; úsalo solo si es necesario). Se restaura automáticamente con perfiles stock/GPU stock/restaurar fábrica. Los límites térmicos del kernel/HAL (`THERMAL_AP`, `PEAK_POWER`, etc.) siguen activos.
+- **Evadir límite POWERHAL de CPU (todas las apps):** los perfiles por app también recortan la CPU (Genshin Impact a 1500/2600/2600 MHz). La opción **“Evitar límite POWERHAL de CPU”** mantiene `/proc/powerhal_cpu_ctrl/perfserv_freq` en los máximos de hardware con un demonio que solo actúa cuando POWERHAL aplica un tope (no hace nada si ninguna app está limitando la CPU). Disponible en **Ajustes**, **CPU** y como campo de perfil (**desactivado por defecto**; úsalo solo si es necesario). Tus rangos de CPU y los límites térmicos siguen mandando; se restaura con stock/fábrica.
 - **Protecciones:**
   - **Vigilante de carga:** si `mi_thermald` está detenido, al conectar el cargador aplica stock, reactiva `mi_thermald` y detiene la guardia térmica para recuperar la **carga rápida de ~90 W**.
   - **Guardia térmica:** límite configurable (55–90 °C, 72 °C por defecto); si la temperatura máxima del núcleo lo alcanza, restaura stock automáticamente.
   - **Confirmación de alto riesgo:** aviso antes de detener `mi_thermald` o fijar GPU (desactivable en Ajustes).
   - **Validación y normalización:** rangos, governor, OPP y la invariante *GPU fijada ⇒ `mi_thermald` detenido*.
-- **Extras:** tasa de refresco forzada a **30, 60, 90 o 120 Hz** (watchdog para HyperOS), botón para abrir el [repositorio en GitHub](https://github.com/jose-alejandro-loaiza-lopez/rodin-control), intervalo de telemetría (1/2/3 s) y restauración completa de fábrica.
+- **Extras:** tasa de refresco forzada a **30, 60, 90 o 120 Hz** (modo preferido de Android + ajustes del sistema, sin watchdog), botón para abrir el [repositorio en GitHub](https://github.com/jose-alejandro-loaiza-lopez/rodin-control), intervalo de telemetría (1/2/3 s) y restauración completa de fábrica.
 - **Bilingüe ES/EN** según el idioma del sistema y **Material 3 Expressive oscuro** con acentos por clúster.
 - **Sin permisos especiales:** no pide Internet, almacenamiento ni notificaciones. Todo el control pasa por `su`.
 
@@ -82,8 +82,8 @@ Al abrir la app por primera vez, KernelSU/Magisk pedirá permiso de superusuario
 |---|---|---|---|---|---|---|---|
 | **Stock** (bloqueado) | `sugov_ext`, rango HW | Stock 754 MHz | Activo | Normal / Normal | No | Auto | Bajo |
 | **Eco** | `sugov_ext`, topes 1.0 / 1.4 / 1.4 GHz | Stock 754 MHz | Activo | Normal / Normal | No | Auto | Bajo |
-| **Rendimiento** | `schedutil`, máximos HW, QoS liberado | Stock 754 MHz | Detenido | Normal / Evadido | Sí | Auto | Alto |
-| **Gaming** | `schedutil`, máximos HW, QoS liberado | Fija OPP 10 = 1040 MHz | Detenido | Evadido / Evadido | Sí | 120 Hz | Alto |
+| **Rendimiento** | `schedutil`, máximos HW, QoS liberado | Stock 754 MHz | Detenido | Normal / Normal | Sí | Auto | Alto |
+| **Gaming** | `schedutil`, máximos HW, QoS liberado | Fija OPP 10 = 1040 MHz | Detenido | Normal / Normal | Sí | 120 Hz | Alto |
 
 **Stock no se puede modificar** (ni editar ni sobrescribir por importación JSON). El resto de integrados se pueden editar y restaurar después con **Perfiles → Restablecer integrados**; también se pueden duplicar para crear variantes. Los valores `0`/Auto en un rango significan “mínimo/máximo de hardware”.
 
@@ -95,7 +95,7 @@ Al abrir la app por primera vez, KernelSU/Magisk pedirá permiso de superusuario
 
 En `rodin`, `/vendor/etc/power_app_cfg.xml` define perfiles de energía por app; el bloque de Genshin Impact incluye `PERF_RES_GPU_FREQ_MAX=21` (OPP 21 = 754 MHz) y topes de CPU. Al pasar el juego a primer plano, `MTK_APPList`/`libPowerHal` escriben un `perf_lock` con `setGPUFreq max:21` (limitador `POWERHAL`, id 12) que gana sobre `fix_target_opp_index`, `devfreq` y `mi_thermald`: por eso `gpu 1300` no surte efecto mientras el juego está activo (el `ceiling=21` ya lo reflejaba). Al salir del juego, POWERHAL vuelve a ceiling 0.
 
-La app expone la opción **“Evitar límite POWERHAL”** (interruptor en Ajustes y GPU, badge/campo en perfiles; Gaming lo trae activado) que ejecuta en runtime:
+La app expone la opción **“Evitar límite POWERHAL de GPU”** (interruptor en Ajustes y GPU, badge/campo en perfiles; desactivada por defecto, úsala solo si es necesario) que ejecuta en runtime:
 
 ```sh
 echo "switch 12 0 1" > /proc/gpufreqv2/limit_table   # desactiva ceiling POWERHAL (c_enable=0)
@@ -112,11 +112,11 @@ Es global para todas las apps/juegos (no depende del nombre del juego ni toca `/
 2. Recuerda el tope más bajo visto por clúster y el paquete en primer plano (para restaurar el perfil de app si se desactiva con el juego aún delante).
 3. Reescribe el máximo de POWERHAL a los máximos de hardware (2100/3000/3250 MHz), sin tocar `scaling_min_freq`/`scaling_max_freq` del perfil ni los límites térmicos.
 
-La opción **“Evitar límite POWERHAL de CPU”** está como interruptor en **Ajustes** y **CPU**, y como campo de perfil (`bypassPowerHalCpuLimit`, activado por defecto en **Rendimiento** y **Gaming**). El snapshot expone `cpu.powerhal_bypass=1|0`. Al desactivarla, aplicar un perfil con la opción apagada, pulsar **Restaurar stock** o **Restaurar valores de fábrica** se detiene el demonio y se restauran los topes de app de POWERHAL si el mismo juego sigue en primer plano; en caso contrario se dejan los máximos de hardware (estado de fábrica en reposo). **Advertencia:** desactiva los topes de CPU de POWERHAL para todas las apps; los rangos de CPU que elijas y los límites térmicos del kernel/HAL siguen activos.
+La opción **“Evitar límite POWERHAL de CPU”** está como interruptor en **Ajustes** y **CPU**, y como campo de perfil (`bypassPowerHalCpuLimit`, desactivado por defecto; úsalo solo si es necesario). El snapshot expone `cpu.powerhal_bypass=1|0`. Al desactivarla, aplicar un perfil con la opción apagada, pulsar **Restaurar stock** o **Restaurar valores de fábrica** se detiene el demonio y se restauran los topes de app de POWERHAL si el mismo juego sigue en primer plano; en caso contrario se dejan los máximos de hardware (estado de fábrica en reposo). **Advertencia:** desactiva los topes de CPU de POWERHAL para todas las apps; los rangos de CPU que elijas y los límites térmicos del kernel/HAL siguen activos.
 
 ### Tasa de refresco forzada (30/60/90/120 Hz)
 
-El panel de `rodin` soporta `30`, `60`, `90` y `120` Hz. En **Ajustes** (y en Extras de cada perfil) se elige `Off` o una de esas tasas. El motor usa `cmd display set-user-preferred-display-mode <w> <h> <hz>` y los settings de HyperOS (`thermal_limit_refresh_rate`, `min_refresh_rate`, `peak_refresh_rate`, `secure user_refresh_rate`, `miui_refresh_rate`) con un watchdog (`refresh.pid`) que los mantiene y reaplica el modo si SurfaceFlinger cambia de tasa. Elegir **Off**, aplicar un perfil sin tasa forzada o restaurar stock detiene el watchdog, limpia el modo de display preferido y borra los overrides de settings para volver al refresco automático.
+El panel de `rodin` soporta `30`, `60`, `90` y `120` Hz. En **Ajustes** (y en Extras de cada perfil) se elige `Off` o una de esas tasas. El motor aplica la tasa una sola vez mediante `cmd display set-user-preferred-display-mode <w> <h> <hz>` (con el fps exacto del HAL) y los settings del sistema (`thermal_limit_refresh_rate`, `min_refresh_rate`, `peak_refresh_rate`, `secure user_refresh_rate`, `miui_refresh_rate`); no lanza ningún watchdog, porque DisplayManager mantiene el modo preferido de forma persistente. Antes de forzar por primera vez guarda los valores originales de esos settings y props en `refresh.saved`. Elegir **Off**, aplicar un perfil sin tasa forzada o restaurar stock elimina el modo preferido, restaura los valores originales y detiene cualquier demonio legado `force120`/`__refresh` que pudiera estar interfiriendo. El cambio de tasa se hace en un solo paso (sin parpadeo 60→120→30) y el snapshot lee la tasa real de SurfaceFlinger.
 
 ### Guardia térmica
 
@@ -190,10 +190,10 @@ Arquitectura limpia, multi-módulo y MVVM con flujo unidireccional (UDF):
 | `cpu-manual` / `gpu-opp` / `gpu-stock` | Aplicaciones manuales desde las pantallas CPU/GPU (`gpu-stock` restaura también el limitador POWERHAL GPU). |
 | `powerhal-bypass <0\|1>` | `1` desactiva el techo de GPU de POWERHAL (`switch 12 0 1`); `0` restaura el limitador de fábrica (`switch 12 1 1`). |
 | `powerhal-cpu-bypass <0\|1>` | `1` arranca el demonio que mantiene `perfserv_freq` en máximos de hardware; `0` lo detiene y restaura los topes de app si el mismo juego sigue delante. |
-| `refresh-rate <30\|60\|90\|120\|off>` | Watchdog de tasa de refresco (settings, `cmd display`, `resetprop`); `off` vuelve a refresco automático. `force120` se mantiene como alias legado. |
+| `refresh-rate <30\|60\|90\|120\|off>` | Aplica la tasa de refresco una sola vez (settings, `cmd display`, `resetprop`) sin watchdog; `off` restaura los valores originales y vuelve a refresco automático. `force120` se mantiene como alias legado. |
 | `guard-set` / `watch-stop` | Control de guardia térmica y vigilante de carga. |
 | `restore-all` | Restaura CPU/GPU/`mi_thermald`, reactiva límites POWERHAL y detiene vigilantes y tasa forzada. |
-| `__watch` / `__guard` / `__cpubypass` / `__refresh` | Demonios internos lanzados con `nohup setsid`, PID/log en `/data/local/tmp/rodin-control/`. |
+| `__watch` / `__guard` / `__cpubypass` | Demonios internos lanzados con `nohup setsid`, PID/log en `/data/local/tmp/rodin-control/`. El refresco ya no usa demonio. |
 
 Detalles de seguridad del motor:
 
@@ -222,7 +222,7 @@ El workflow `.github/workflows/android.yml` ejecuta pruebas, lint y build debug 
 
 ## Estructura de almacenamiento local
 
-- `filesDir/profiles.json`: perfiles (integrados + personalizados) con versión de esquema (v3; importa v1/v2 automáticamente).
+- `filesDir/profiles.json`: perfiles (integrados + personalizados) con versión de esquema (v4; importa v1/v2/v3 automáticamente y deja los bypass POWERHAL de los integrados desactivados).
 - `filesDir/settings.json`: ajustes de la app (guardia térmica, confirmación, intervalo, último perfil aplicado).
 - `/data/local/tmp/rodin-control/rodin.sh`: motor shell instalado por la app.
 - `/data/local/tmp/rodin-control/*.pid|*.log|*.last|*.limit|*.pkg|refresh.*|cpu_bypass.*`: estado de demonios runtime.
@@ -234,7 +234,8 @@ El workflow `.github/workflows/android.yml` ejecuta pruebas, lint y build debug 
 - La evasión de POWERHAL GPU (`switch 12 0 1`) y CPU (`/proc/powerhal_cpu_ctrl/perfserv_freq`) depende de nodos del kernel de `rodin`; si un kernel futuro no los expone, la opción falla con aviso de dispositivo no compatible y no rompe el resto de ajustes. Es runtime: un reinicio restaura los limitadores.
 - A 1300 MHz de GPU + CPU al máximo el equipo se calienta bastante; usa 1222/1040 o `gpu stock` si necesitas menos calor y mantén la guardia térmica activa.
 - El motor está ajustado a `rodin`/MT6899. En otro dispositivo la app avisa de que no es compatible; no lo uses sin revisar rutas, tabla OPP y zonas térmicas.
-- Los demonios (vigilante, guardia, bypass CPU, tasa de refresco) mueren al reiniciar igual que el root temporal; los archivos de estado en `/data/local/tmp` pueden persistir hasta el siguiente arranque/limpieza.
+- Los demonios (vigilante, guardia, bypass CPU) mueren al reiniciar igual que el root temporal; los archivos de estado en `/data/local/tmp` pueden persistir hasta el siguiente arranque/limpieza. El refresco forzado no usa demonio: el modo preferido de Android y los settings del sistema se mantienen por sí solos hasta elegir Off o restaurar stock.
+- `devfreq: dummy` en GPU es el estado normal de fábrica de `rodin`: el governor `dummy` no escala la GPU por su cuenta; la frecuencia la controla el driver `gpufreqv2` de MediaTek mediante `fix_target_opp_index` y la tabla OPP. El motor escribe `dummy` igual que el `gpu-core` original al volver a stock.
 
 ## Descargo de responsabilidad
 

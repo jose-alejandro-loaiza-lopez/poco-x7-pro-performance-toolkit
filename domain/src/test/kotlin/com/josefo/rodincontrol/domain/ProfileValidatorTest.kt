@@ -51,12 +51,13 @@ class ProfileValidatorTest {
         assertEquals(ThermalMode.STOPPED, gaming.cpu.thermalMode)
         assertTrue(gaming.chargerWatch)
         assertEquals(120, gaming.forceRefreshRateHz)
-        assertTrue(gaming.bypassPowerHalGpuLimit)
-        assertTrue(gaming.bypassPowerHalCpuLimit)
+        assertFalse(gaming.bypassPowerHalGpuLimit)
+        assertFalse(gaming.bypassPowerHalCpuLimit)
 
         val performance = DefaultProfiles.builtIns()
             .first { it.id == com.josefo.rodincontrol.core.model.BuiltInIds.PERFORMANCE }
-        assertTrue(performance.bypassPowerHalCpuLimit)
+        assertFalse(performance.bypassPowerHalGpuLimit)
+        assertFalse(performance.bypassPowerHalCpuLimit)
     }
 
     @Test

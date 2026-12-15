@@ -18,8 +18,8 @@
     <string name="cpu_thermal_stopped_info">Se detendrá mi_thermald: los topes de CPU no serán pisados por el demonio térmico de fábrica, pero la carga rápida (~90 W) se ralentiza hasta que el vigilante de carga lo reactive al conectar el cargador.</string>
     <string name="cpu_release_qos_title">Liberar QoS de MediaTek (cpu_limits)</string>
     <string name="cpu_release_qos_desc">Escribe cpu_limits a los máximos de hardware para que el HAL térmico no recorte scaling_max_freq a 1.2 / 2.4 / 2.4 GHz.</string>
-    <string name="cpu_powerhal_title">Evitar límite POWERHAL de CPU (todos los juegos)</string>
-    <string name="cpu_powerhal_desc">Mantiene los topes de CPU de POWERHAL de MediaTek (perfiles por app como Genshin Impact a 1500/2600/2600 MHz) en los máximos de hardware para todas las apps/juegos. Los rangos de CPU elegidos aquí y los límites térmicos del kernel siguen aplicando. Se restaura con el perfil stock o Restaurar stock.</string>
+    <string name="cpu_powerhal_title">Evitar límite POWERHAL de CPU</string>
+    <string name="cpu_powerhal_desc">Desactiva los topes de CPU de POWERHAL de MediaTek de los perfiles por app (p. ej. Genshin Impact a 1500/2600/2600 MHz) para todas las apps, de modo que no recorten la CPU sin importar qué app o juego esté abierto. Un demonio en segundo plano solo restaura los máximos de hardware cuando POWERHAL aplica un tope; no hace nada si ninguna app está aplicando un tope. Los rangos de CPU elegidos aquí y los límites térmicos del kernel siguen aplicando. Se restaura con el perfil stock o Restaurar stock. Úsalo solo si es necesario.</string>
     <string name="cpu_watch_title">Vigilante de carga</string>
     <string name="cpu_watch_desc">Si se conecta el cargador, aplica stock y reactiva mi_thermald automáticamente para que la carga rápida de 90 W funcione normal.</string>
     <string name="cpu_apply">Aplicar CPU</string>

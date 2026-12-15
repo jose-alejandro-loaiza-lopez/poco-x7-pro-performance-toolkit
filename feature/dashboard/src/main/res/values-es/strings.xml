@@ -37,6 +37,7 @@
     <string name="dashboard_gpu_ceiling_mismatch">El HAL térmico está limitando la GPU</string>
     <string name="dashboard_gpu_cooling">Cooling: %1$d</string>
     <string name="dashboard_gpu_devfreq">devfreq: %1$s</string>
+    <string name="dashboard_gpu_devfreq_dummy">devfreq: dummy (control de OPP fijo)</string>
     <string name="dashboard_gpu_unavailable">GPU no detectada</string>
     <string name="dashboard_temps_title">Temperaturas</string>
     <string name="temp_gpu">GPU</string>

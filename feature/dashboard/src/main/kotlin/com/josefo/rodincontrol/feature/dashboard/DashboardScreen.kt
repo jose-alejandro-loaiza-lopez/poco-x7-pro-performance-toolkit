@@ -568,7 +568,11 @@ private fun GpuCard(gpu: GpuState) {
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = stringResource(R.string.dashboard_gpu_devfreq, gpu.governor),
+                text = if (gpu.governor.equals("dummy", ignoreCase = true)) {
+                    stringResource(R.string.dashboard_gpu_devfreq_dummy)
+                } else {
+                    stringResource(R.string.dashboard_gpu_devfreq, gpu.governor)
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = RodinPalette.OnSurfaceMuted,
             )
