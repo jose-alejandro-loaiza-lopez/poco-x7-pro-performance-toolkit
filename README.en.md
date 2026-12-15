@@ -184,7 +184,7 @@ Clean, multi-module MVVM architecture with unidirectional data flow (UDF):
 
 ### Embedded shell engine
 
-`data/src/main/assets/rodin.sh` is a POSIX script (`/system/bin/sh`) derived from `gpu-core`, `cpu-profile.sh`, `force120-daemon` and `game-monitor.sh` from [rodin-gpu-cpu-tools](https://github.com/jose-alejandro-loaiza-lopez/rodin-gpu-cpu-tools). Main commands:
+`data/src/main/assets/rodin.sh` is a POSIX script (`/system/bin/sh`) with the embedded engine. Main commands:
 
 | Command | Purpose |
 |---|---|

@@ -1,7 +1,7 @@
 #!/system/bin/sh
 # rodin.sh - Motor embebido de Rodin Control para POCO X7 Pro (rodin / MT6899 / Mali-G720 MC7).
 # Se ejecuta como root. Todo es runtime/data: no toca boot, kernel, DT ni AVB.
-# Basado en gpu-core, cpu-profile.sh, force120-daemon y game-monitor.sh de rodin-gpu-cpu-tools.
+# Motor shell embebido para Rodin Control.
 
 set -u
 

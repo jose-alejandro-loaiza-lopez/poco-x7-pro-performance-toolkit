@@ -184,7 +184,7 @@ Arquitectura limpia, multi-módulo y MVVM con flujo unidireccional (UDF):
 
 ### Motor shell embebido
 
-`data/src/main/assets/rodin.sh` es un script POSIX (`/system/bin/sh`) derivado de `gpu-core`, `cpu-profile.sh`, `force120-daemon` y `game-monitor.sh` de [rodin-gpu-cpu-tools](https://github.com/jose-alejandro-loaiza-lopez/rodin-gpu-cpu-tools). Comandos principales:
+`data/src/main/assets/rodin.sh` es un script POSIX (`/system/bin/sh`) con el motor embebido. Comandos principales:
 
 | Comando | Función |
 |---|---|
