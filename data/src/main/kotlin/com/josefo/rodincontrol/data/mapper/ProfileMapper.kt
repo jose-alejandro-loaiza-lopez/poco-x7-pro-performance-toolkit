@@ -6,10 +6,11 @@ import com.josefo.rodincontrol.core.model.FreqRange
 import com.josefo.rodincontrol.core.model.GpuMode
 import com.josefo.rodincontrol.core.model.GpuProfileConfig
 import com.josefo.rodincontrol.core.model.Profile
+import com.josefo.rodincontrol.core.model.RefreshRates
 import com.josefo.rodincontrol.core.model.ThermalMode
 import kotlinx.serialization.Serializable
 
-const val PROFILES_SCHEMA_VERSION = 2
+const val PROFILES_SCHEMA_VERSION = 3
 
 @Serializable
 data class ProfilesFileDto(
@@ -26,8 +27,11 @@ data class ProfileDto(
     val cpu: CpuProfileDto,
     val gpu: GpuProfileDto = GpuProfileDto(),
     val chargerWatch: Boolean = false,
+    /** Legacy schema v1/v2 flag, still read for backwards compatibility. */
     val force120: Boolean = false,
     val bypassPowerHalGpuLimit: Boolean = false,
+    val bypassPowerHalCpuLimit: Boolean = false,
+    val forceRefreshRateHz: Int = RefreshRates.OFF,
 )
 
 @Serializable
@@ -83,8 +87,13 @@ fun ProfileDto.toDomain(): Profile = Profile(
         freqMhz = gpu.freqMhz,
     ),
     chargerWatch = chargerWatch,
-    force120 = force120,
+    forceRefreshRateHz = when {
+        forceRefreshRateHz != 0 -> forceRefreshRateHz
+        force120 -> 120
+        else -> RefreshRates.OFF
+    },
     bypassPowerHalGpuLimit = bypassPowerHalGpuLimit,
+    bypassPowerHalCpuLimit = bypassPowerHalCpuLimit,
 )
 
 fun Profile.toDto(): ProfileDto = ProfileDto(
@@ -109,8 +118,10 @@ fun Profile.toDto(): ProfileDto = ProfileDto(
         freqMhz = gpu.freqMhz,
     ),
     chargerWatch = chargerWatch,
-    force120 = force120,
+    force120 = forceRefreshRateHz == 120,
     bypassPowerHalGpuLimit = bypassPowerHalGpuLimit,
+    bypassPowerHalCpuLimit = bypassPowerHalCpuLimit,
+    forceRefreshRateHz = forceRefreshRateHz,
 )
 
 fun SettingsDto.toDomain(): AppSettings = AppSettings(

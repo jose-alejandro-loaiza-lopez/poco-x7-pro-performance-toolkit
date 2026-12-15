@@ -6,6 +6,7 @@ import com.josefo.rodincontrol.core.model.FreqRange
 import com.josefo.rodincontrol.core.model.GpuMode
 import com.josefo.rodincontrol.core.model.GpuProfileConfig
 import com.josefo.rodincontrol.core.model.Profile
+import com.josefo.rodincontrol.core.model.RefreshRates
 import com.josefo.rodincontrol.core.model.ThermalMode
 
 /**
@@ -18,9 +19,9 @@ data class BuiltInTexts(
     val ecoName: String = "Eco",
     val ecoDescription: String = "Caps 1.0 / 1.4 / 1.4 GHz with mi_thermald running to reduce heat and battery drain.",
     val performanceName: String = "Performance",
-    val performanceDescription: String = "schedutil at hardware maximums, MTK QoS released and charge watchdog enabled.",
+    val performanceDescription: String = "schedutil at hardware maximums, MTK QoS released, POWERHAL CPU limit evaded and charge watchdog enabled.",
     val gamingName: String = "Gaming",
-    val gamingDescription: String = "Maximum CPU, GPU fixed at 1040 MHz (OPP 10), POWERHAL GPU limit evaded, 120 Hz forced and charge watchdog enabled.",
+    val gamingDescription: String = "Maximum CPU, GPU fixed at 1040 MHz (OPP 10), POWERHAL GPU/CPU limits evaded, 120 Hz forced and charge watchdog enabled.",
 )
 
 object DefaultProfiles {
@@ -40,7 +41,7 @@ object DefaultProfiles {
             ),
             gpu = GpuProfileConfig(mode = GpuMode.STOCK),
             chargerWatch = false,
-            force120 = false,
+            forceRefreshRateHz = RefreshRates.OFF,
         ),
         Profile(
             id = BuiltInIds.ECO,
@@ -57,7 +58,7 @@ object DefaultProfiles {
             ),
             gpu = GpuProfileConfig(mode = GpuMode.STOCK),
             chargerWatch = false,
-            force120 = false,
+            forceRefreshRateHz = RefreshRates.OFF,
         ),
         Profile(
             id = BuiltInIds.PERFORMANCE,
@@ -74,7 +75,8 @@ object DefaultProfiles {
             ),
             gpu = GpuProfileConfig(mode = GpuMode.STOCK),
             chargerWatch = true,
-            force120 = false,
+            forceRefreshRateHz = RefreshRates.OFF,
+            bypassPowerHalCpuLimit = true,
         ),
         Profile(
             id = BuiltInIds.GAMING,
@@ -91,8 +93,9 @@ object DefaultProfiles {
             ),
             gpu = GpuProfileConfig(mode = GpuMode.FIXED, oppIndex = 10, freqMhz = 1040),
             chargerWatch = true,
-            force120 = true,
+            forceRefreshRateHz = 120,
             bypassPowerHalGpuLimit = true,
+            bypassPowerHalCpuLimit = true,
         ),
     )
 }

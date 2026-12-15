@@ -30,8 +30,10 @@
     <string name="profiles_summary_thermal_on">mi_thermald on</string>
     <string name="profiles_summary_thermal_off">mi_thermald off</string>
     <string name="profiles_badge_watch">Charge watch</string>
-    <string name="profiles_badge_120hz">120 Hz</string>
-    <string name="profiles_badge_powerhal">POWERHAL evaded</string>
+    <string name="profiles_badge_hz">%1$d Hz</string>
+    <string name="profiles_badge_powerhal_gpu">POWERHAL GPU</string>
+    <string name="profiles_badge_powerhal_cpu">POWERHAL CPU</string>
+    <string name="profiles_badge_locked">Locked</string>
     <string name="profiles_json_mime">application/json</string>
     <string name="profiles_export_filename">rodin-control-profiles.json</string>
 
@@ -59,12 +61,15 @@
     <string name="editor_gpu_none">No GPU OPPs available on this device.</string>
     <string name="editor_opp_option">OPP %1$d · %2$d MHz</string>
     <string name="editor_extras_title">Extras</string>
+    <string name="editor_powerhal_cpu_title">Evade POWERHAL CPU limit (all games)</string>
+    <string name="editor_powerhal_cpu_desc">Keeps the MediaTek POWERHAL CPU caps from per-app profiles (e.g. Genshin Impact at 1500/2600/2600 MHz) at hardware maxima for every app/game. The CPU ranges and thermal limits of this profile still apply; restored by stock.</string>
     <string name="editor_powerhal_title">Evade POWERHAL GPU limit (all games)</string>
     <string name="editor_powerhal_desc">Disables the MediaTek POWERHAL GPU ceiling for every app/game so per-app game profiles (e.g. Genshin Impact at 754 MHz) cannot clamp the GPU. Kernel/HAL thermal limits stay active; restored by stock.</string>
     <string name="editor_watch_title">Charge watchdog</string>
     <string name="editor_watch_desc">Applies stock and restarts mi_thermald when the charger is connected, recovering ~90 W fast charging.</string>
-    <string name="editor_force120_title">Force 120 Hz (force120)</string>
-    <string name="editor_force120_desc">Keeps the panel at 120 Hz with a HyperOS watchdog.</string>
+    <string name="editor_refresh_title">Forced refresh rate</string>
+    <string name="editor_refresh_desc">Pins the panel at 30, 60, 90 or 120 Hz while this profile is active. Off leaves automatic refresh; stock restores automatic mode.</string>
+    <string name="editor_refresh_off">Off</string>
     <string name="editor_builtin_note">Built-in profile: you can edit it and restore the defaults later from Profiles → Reset built-ins.</string>
     <string name="editor_risk_note">High-risk profile: it stops mi_thermald or pins the GPU. The thermal guard and charge watchdog are recommended.</string>
     <string name="editor_save">Save profile</string>

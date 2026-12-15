@@ -15,7 +15,7 @@
     <string name="dashboard_profiles_label">Quick profiles</string>
     <string name="dashboard_restore_stock">Restore stock</string>
     <string name="dashboard_restore_title">Restore factory values</string>
-    <string name="dashboard_restore_message">CPU, GPU and mi_thermald will be restored to factory values, the POWERHAL GPU limit will be re-enabled, and the charge watchdog, thermal guard and force120 will be stopped. Continue?</string>
+    <string name="dashboard_restore_message">CPU, GPU and mi_thermald will be restored to factory values, the POWERHAL GPU and CPU limits will be re-enabled, forced refresh rate will be cleared, and the charge watchdog and thermal guard will be stopped. Continue?</string>
     <string name="dashboard_restore_confirm">Restore</string>
     <string name="dashboard_cpu_title">CPU · Dimensity 8400-Ultra</string>
     <string name="cluster_little">Efficiency</string>
@@ -58,9 +58,9 @@
     <string name="system_guard">Thermal guard</string>
     <string name="guard_active">Active · limit %1$d °C</string>
     <string name="guard_inactive">Inactive</string>
-    <string name="system_force120">120 Hz forced</string>
-    <string name="force120_active">Active · %1$s Hz</string>
-    <string name="force120_inactive">Inactive</string>
+    <string name="system_refresh">Refresh rate</string>
+    <string name="refresh_active">Active · %1$s Hz</string>
+    <string name="refresh_inactive">Automatic</string>
     <string name="last_trigger">Last trigger: %1$s</string>
     <string name="dashboard_watch_hint">Charger connected: the watchdog will apply stock and restart mi_thermald to recover fast charging.</string>
     <string name="dashboard_guard_banner">Temperature near limit: %1$d °C of %2$d °C</string>
@@ -78,9 +78,10 @@
     <string name="dashboard_batt_full">Full</string>
     <string name="dashboard_batt_not_charging">Not charging</string>
     <string name="dashboard_powerhal_label">POWERHAL GPU limit</string>
+    <string name="dashboard_powerhal_cpu_label">POWERHAL CPU limit</string>
     <string name="dashboard_powerhal_enabled">Enabled</string>
     <string name="dashboard_powerhal_bypassed">Evaded</string>
-    <string name="dashboard_powerhal_unknown">—</string>
+    <string name="dashboard_powerhal_unknown">-</string>
     <string name="dashboard_guard_ever_triggered">Last thermal guard trigger: %1$s</string>
     <string name="dashboard_watch_ever_triggered">Last watchdog trigger: %1$s</string>
     <string name="dashboard_gpu_opp_10">OPP 10</string>

@@ -128,6 +128,7 @@ fun CpuRoute(
                 onThermalModeChange = viewModel::setThermalMode,
                 onReleaseQosChange = viewModel::setReleaseCpuLimits,
                 onWatchChange = viewModel::setChargerWatch,
+                onPowerHalCpuBypassChange = viewModel::setBypassPowerHalCpuLimit,
                 onApply = viewModel::onApplyClick,
                 onRestore = viewModel::onRestoreStockClick,
             )
@@ -185,6 +186,7 @@ private fun CpuContent(
     onThermalModeChange: (ThermalMode) -> Unit,
     onReleaseQosChange: (Boolean) -> Unit,
     onWatchChange: (Boolean) -> Unit,
+    onPowerHalCpuBypassChange: (Boolean) -> Unit,
     onApply: () -> Unit,
     onRestore: () -> Unit,
 ) {
@@ -231,6 +233,7 @@ private fun CpuContent(
                 onThermalModeChange = onThermalModeChange,
                 onReleaseQosChange = onReleaseQosChange,
                 onWatchChange = onWatchChange,
+                onPowerHalCpuBypassChange = onPowerHalCpuBypassChange,
             )
         }
         item {
@@ -450,6 +453,7 @@ private fun OptionsCard(
     onThermalModeChange: (ThermalMode) -> Unit,
     onReleaseQosChange: (Boolean) -> Unit,
     onWatchChange: (Boolean) -> Unit,
+    onPowerHalCpuBypassChange: (Boolean) -> Unit,
 ) {
     GradientCard {
         SectionHeader(stringResource(R.string.cpu_options_title))
@@ -484,6 +488,14 @@ private fun OptionsCard(
             checked = editor.releaseCpuLimits,
             enabled = enabled,
             onCheckedChange = onReleaseQosChange,
+        )
+        Spacer(Modifier.height(10.dp))
+        SwitchRow(
+            title = stringResource(R.string.cpu_powerhal_title),
+            description = stringResource(R.string.cpu_powerhal_desc),
+            checked = editor.bypassPowerHalCpuLimit,
+            enabled = enabled,
+            onCheckedChange = onPowerHalCpuBypassChange,
         )
         Spacer(Modifier.height(10.dp))
         SwitchRow(

@@ -7,6 +7,7 @@ import com.josefo.rodincontrol.core.model.AppSettings
 import com.josefo.rodincontrol.core.model.BuiltInIds
 import com.josefo.rodincontrol.core.model.CpuManualConfig
 import com.josefo.rodincontrol.core.model.Profile
+import com.josefo.rodincontrol.core.model.RefreshRates
 import com.josefo.rodincontrol.domain.profiles.ProfileIssue
 import com.josefo.rodincontrol.domain.profiles.ProfileValidator
 import com.josefo.rodincontrol.domain.repository.DeviceControlRepository
@@ -114,11 +115,16 @@ class RestoreAllStockUseCase(
     }
 }
 
-class SetForce120UseCase(
+class SetRefreshRateUseCase(
     private val controlRepository: DeviceControlRepository,
 ) {
-    suspend operator fun invoke(enabled: Boolean): AppResult<Unit> =
-        controlRepository.setForce120(enabled)
+    /** null/0 = stop forcing (automatic); 30/60/90/120 = force that panel rate. */
+    suspend operator fun invoke(hz: Int?): AppResult<Unit> {
+        if (hz != null && !RefreshRates.isValid(hz)) {
+            return AppResult.Failure(AppError(ErrorCode.INVALID_FREQUENCY, hz.toString()))
+        }
+        return controlRepository.setRefreshRate(hz?.takeIf { it != RefreshRates.OFF })
+    }
 }
 
 class UpdateGuardSettingsUseCase(
@@ -140,6 +146,14 @@ class SetPowerHalBypassUseCase(
     /** true = evade the POWERHAL GPU ceiling (all apps/games); false = restore factory limiter. */
     suspend operator fun invoke(enabled: Boolean): AppResult<Unit> =
         controlRepository.setPowerHalBypass(enabled)
+}
+
+class SetPowerHalCpuBypassUseCase(
+    private val controlRepository: DeviceControlRepository,
+) {
+    /** true = keep POWERHAL CPU limits at hardware maxima; false = restore factory caps. */
+    suspend operator fun invoke(enabled: Boolean): AppResult<Unit> =
+        controlRepository.setPowerHalCpuBypass(enabled)
 }
 
 class StopChargeWatchUseCase(private val controlRepository: DeviceControlRepository) {

@@ -59,6 +59,7 @@ class SnapshotParserTest {
         gpu.fix=$fix
         gpu.ceiling=$ceiling
         gpu.powerhal=1
+        cpu.powerhal_bypass=1
         gpu.cool=0
         gpu.max=1040000
         gpu.min=390000
@@ -75,8 +76,9 @@ class SnapshotParserTest {
         guard.active=1
         guard.limit=70
         guard.last=
-        f120.active=0
-        f120.hz=
+        refresh.active=1
+        refresh.hz=90.00
+        refresh.target=90
         temp.gpu=67
         temp.big=81
         temp.medium=-1
@@ -110,6 +112,10 @@ class SnapshotParserTest {
         assertEquals(87, snapshot.gpu.utilizationPercent)
         assertEquals(1040, snapshot.gpu.gedFreqKHz / 1000)
         assertEquals(true, snapshot.gpu.powerHalLimitEnabled)
+        assertTrue(snapshot.powerHalCpuBypassActive)
+        assertTrue(snapshot.refreshRate.active)
+        assertEquals(90, snapshot.refreshRate.targetHz)
+        assertEquals(90f, snapshot.refreshRate.currentHz ?: 0f, 0.01f)
 
         assertEquals("Not charging", snapshot.battery.status)
         assertEquals(64, snapshot.battery.capacityPercent)
@@ -136,6 +142,16 @@ class SnapshotParserTest {
 
         val bypassed = parser.parse(sampleSnapshot().replace("gpu.powerhal=1", "gpu.powerhal=0"))
         assertEquals(false, bypassed.gpu.powerHalLimitEnabled)
+
+        val legacy = parser.parse(
+            sampleSnapshot()
+                .replace("refresh.active=1", "f120.active=1")
+                .replace("refresh.hz=90.00", "f120.hz=120.00")
+                .replace("refresh.target=90", ""),
+        )
+        assertTrue(legacy.refreshRate.active)
+        assertEquals(120f, legacy.refreshRate.currentHz ?: 0f, 0.01f)
+        assertNull(legacy.refreshRate.targetHz)
     }
 
     @Test
@@ -180,11 +196,29 @@ class SnapshotParserTest {
             ),
             chargerWatch = true,
             force120 = true,
+            bypassPowerHalGpuLimit = true,
+            bypassPowerHalCpuLimit = true,
+            forceRefreshRateHz = 120,
         )
         val domain = dto.toDomain()
         assertEquals(dto, domain.toDto())
         assertEquals(com.josefo.rodincontrol.core.model.ThermalMode.STOPPED, domain.cpu.thermalMode)
         assertEquals(com.josefo.rodincontrol.core.model.GpuMode.FIXED, domain.gpu.mode)
+        assertTrue(domain.bypassPowerHalCpuLimit)
+        assertEquals(120, domain.forceRefreshRateHz)
         assertEquals(1, ProfilesFileDto(profiles = listOf(dto)).profiles.size)
+    }
+
+    @Test
+    fun `legacy force120 dto maps to 120 hz`() {
+        val dto = ProfileDto(
+            id = "legacy",
+            name = "Legacy",
+            cpu = com.josefo.rodincontrol.data.mapper.CpuProfileDto(governor = "sugov_ext"),
+            force120 = true,
+        )
+        val domain = dto.toDomain()
+        assertEquals(120, domain.forceRefreshRateHz)
+        assertEquals(120, domain.toDto().forceRefreshRateHz)
     }
 }

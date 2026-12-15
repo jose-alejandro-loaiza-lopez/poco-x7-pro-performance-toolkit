@@ -37,6 +37,7 @@ data class CpuEditorState(
     val thermalMode: ThermalMode = ThermalMode.RUNNING,
     val releaseCpuLimits: Boolean = false,
     val chargerWatch: Boolean = true,
+    val bypassPowerHalCpuLimit: Boolean = false,
 ) {
     fun rangeOf(cluster: CpuCluster): FreqRange = when (cluster) {
         CpuCluster.LITTLE -> little
@@ -82,20 +83,24 @@ class CpuViewModel(
     val events = _events.receiveAsFlow()
 
     private var observeJob: Job? = null
+    private var refreshEditorOnNextSnapshot = true
 
     fun startObserving() {
         if (observeJob?.isActive == true) return
+        // Re-entering the CPU tab must reflect changes applied from other tabs
+        // (profiles, GPU, settings): rebuild the editor from the next snapshot.
+        refreshEditorOnNextSnapshot = true
         observeJob = viewModelScope.launch {
             combine(observeSnapshot(), observeSettings()) { snapshot, settings ->
                 snapshot to settings
             }.collect { (snapshot, settings) ->
-                val shouldInitialize = !_uiState.value.initialized &&
-                    snapshot.rootAvailable &&
+                val ready = snapshot.rootAvailable &&
                     snapshot.cpuPolicies.any { it.availableFreqsKHz.isNotEmpty() }
                 _uiState.update {
                     it.copy(loading = false, snapshot = snapshot, settings = settings)
                 }
-                if (shouldInitialize) {
+                if (ready && (!_uiState.value.initialized || refreshEditorOnNextSnapshot)) {
+                    refreshEditorOnNextSnapshot = false
                     initializeEditor(snapshot)
                 }
             }
@@ -133,7 +138,8 @@ class CpuViewModel(
             big = initialRange(CpuCluster.BIG),
             thermalMode = thermal,
             releaseCpuLimits = thermal == ThermalMode.STOPPED,
-            chargerWatch = true,
+            chargerWatch = snapshot.watch.active,
+            bypassPowerHalCpuLimit = snapshot.powerHalCpuBypassActive,
         )
         _uiState.update { it.copy(editor = editor, initialized = true) }
     }
@@ -164,6 +170,10 @@ class CpuViewModel(
 
     fun setChargerWatch(enabled: Boolean) {
         updateEditor { it.copy(chargerWatch = enabled) }
+    }
+
+    fun setBypassPowerHalCpuLimit(enabled: Boolean) {
+        updateEditor { it.copy(bypassPowerHalCpuLimit = enabled) }
     }
 
     private fun updateEditor(transform: (CpuEditorState) -> CpuEditorState) {
@@ -200,6 +210,7 @@ class CpuViewModel(
             thermalMode = editor.thermalMode,
             releaseCpuLimits = editor.releaseCpuLimits,
             chargerWatch = editor.chargerWatch,
+            bypassPowerHalCpuLimit = editor.bypassPowerHalCpuLimit,
         )
         _uiState.update { it.copy(applying = true) }
         viewModelScope.launch {
@@ -217,7 +228,10 @@ class CpuViewModel(
         _uiState.update { it.copy(restoringStock = true) }
         viewModelScope.launch {
             when (val result = restoreAllStock()) {
-                is AppResult.Success -> _events.send(CpuEvent.StockRestored)
+                is AppResult.Success -> {
+                    refreshEditorOnNextSnapshot = true
+                    _events.send(CpuEvent.StockRestored)
+                }
                 is AppResult.Failure -> _events.send(CpuEvent.Error(result.error))
             }
             _uiState.update { it.copy(restoringStock = false) }

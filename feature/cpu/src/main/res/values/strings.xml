@@ -18,6 +18,8 @@
     <string name="cpu_thermal_stopped_info">mi_thermald will be stopped: CPU limits are not overwritten by the factory thermal daemon, but fast charging (~90 W) slows down until the charge watchdog restarts it on charger connection.</string>
     <string name="cpu_release_qos_title">Release MediaTek QoS (cpu_limits)</string>
     <string name="cpu_release_qos_desc">Writes cpu_limits to hardware maximums so the thermal HAL cannot clamp scaling_max_freq to 1.2 / 2.4 / 2.4 GHz.</string>
+    <string name="cpu_powerhal_title">Evade POWERHAL CPU limit (all games)</string>
+    <string name="cpu_powerhal_desc">Keeps the MediaTek POWERHAL CPU caps (per-app profiles such as Genshin Impact at 1500/2600/2600 MHz) at hardware maxima for every app/game. The CPU ranges chosen here and kernel thermal limits still apply. Restored by stock profile or Restore stock.</string>
     <string name="cpu_watch_title">Charge watchdog</string>
     <string name="cpu_watch_desc">If the charger is connected, applies stock and restarts mi_thermald automatically so 90 W fast charging works normally.</string>
     <string name="cpu_apply">Apply CPU</string>

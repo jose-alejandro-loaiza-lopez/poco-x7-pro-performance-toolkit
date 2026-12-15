@@ -73,6 +73,7 @@ import com.josefo.rodincontrol.core.designsystem.userMessage
 import com.josefo.rodincontrol.core.model.CpuCluster
 import com.josefo.rodincontrol.core.model.FreqRange
 import com.josefo.rodincontrol.core.model.GpuMode
+import com.josefo.rodincontrol.core.model.RefreshRates
 import com.josefo.rodincontrol.core.model.ThermalMode
 import com.josefo.rodincontrol.domain.usecase.GetGpuOppsUseCase
 import com.josefo.rodincontrol.domain.usecase.GetProfileUseCase
@@ -169,8 +170,9 @@ fun ProfileEditorRoute(
                         onGpuModeChange = viewModel::setGpuMode,
                         onGpuOppChange = viewModel::setGpuOpp,
                         onWatchChange = viewModel::setChargerWatch,
-                        onForce120Change = viewModel::setForce120,
-                        onPowerHalBypassChange = viewModel::setBypassPowerHalGpuLimit,
+                        onRefreshRateChange = viewModel::setRefreshRateHz,
+                        onPowerHalGpuBypassChange = viewModel::setBypassPowerHalGpuLimit,
+                        onPowerHalCpuBypassChange = viewModel::setBypassPowerHalCpuLimit,
                         onSave = viewModel::save,
                     )
                 }
@@ -226,8 +228,9 @@ private fun EditorContent(
     onGpuModeChange: (GpuMode) -> Unit,
     onGpuOppChange: (Int) -> Unit,
     onWatchChange: (Boolean) -> Unit,
-    onForce120Change: (Boolean) -> Unit,
-    onPowerHalBypassChange: (Boolean) -> Unit,
+    onRefreshRateChange: (Int) -> Unit,
+    onPowerHalGpuBypassChange: (Boolean) -> Unit,
+    onPowerHalCpuBypassChange: (Boolean) -> Unit,
     onSave: () -> Unit,
 ) {
     val busy = state.saving
@@ -464,27 +467,51 @@ private fun EditorContent(
                 SectionHeader(stringResource(R.string.editor_extras_title))
                 Spacer(Modifier.height(10.dp))
                 EditorSwitchRow(
+                    title = stringResource(R.string.editor_powerhal_cpu_title),
+                    description = stringResource(R.string.editor_powerhal_cpu_desc),
+                    checked = state.bypassPowerHalCpuLimit,
+                    enabled = !busy,
+                    onCheckedChange = onPowerHalCpuBypassChange,
+                )
+                Spacer(Modifier.height(10.dp))
+                EditorSwitchRow(
                     title = stringResource(R.string.editor_powerhal_title),
                     description = stringResource(R.string.editor_powerhal_desc),
                     checked = state.bypassPowerHalGpuLimit,
                     enabled = !busy,
-                    onCheckedChange = onPowerHalBypassChange,
+                    onCheckedChange = onPowerHalGpuBypassChange,
                 )
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(14.dp))
+                HorizontalDivider(color = RodinPalette.Outline.copy(alpha = 0.45f))
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    text = stringResource(R.string.editor_refresh_title),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = stringResource(R.string.editor_refresh_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = RodinPalette.OnSurfaceMuted,
+                )
+                Spacer(Modifier.height(8.dp))
+                val refreshOffLabel = stringResource(R.string.editor_refresh_off)
+                PillSelector(
+                    options = RefreshRates.ALL,
+                    selected = state.refreshRateHz,
+                    onSelect = onRefreshRateChange,
+                    label = { hz -> if (hz == RefreshRates.OFF) refreshOffLabel else hz.toString() },
+                    enabled = !busy,
+                )
+                Spacer(Modifier.height(14.dp))
+                HorizontalDivider(color = RodinPalette.Outline.copy(alpha = 0.45f))
+                Spacer(Modifier.height(14.dp))
                 EditorSwitchRow(
                     title = stringResource(R.string.editor_watch_title),
                     description = stringResource(R.string.editor_watch_desc),
                     checked = state.chargerWatch,
                     enabled = !busy,
                     onCheckedChange = onWatchChange,
-                )
-                Spacer(Modifier.height(10.dp))
-                EditorSwitchRow(
-                    title = stringResource(R.string.editor_force120_title),
-                    description = stringResource(R.string.editor_force120_desc),
-                    checked = state.force120,
-                    enabled = !busy,
-                    onCheckedChange = onForce120Change,
                 )
             }
         }

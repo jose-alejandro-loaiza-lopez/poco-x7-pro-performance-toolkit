@@ -5,7 +5,7 @@
     <string name="builtin_eco_name">Eco</string>
     <string name="builtin_eco_desc">Topes de 1.0 / 1.4 / 1.4 GHz con mi_thermald activo para reducir calor y consumo.</string>
     <string name="builtin_performance_name">Rendimiento</string>
-    <string name="builtin_performance_desc">schedutil a máximos de hardware, QoS de MTK liberado y vigilante de carga activo.</string>
+    <string name="builtin_performance_desc">schedutil a máximos de hardware, QoS de MTK liberado, límite POWERHAL de CPU evadido y vigilante de carga activo.</string>
     <string name="builtin_gaming_name">Gaming</string>
-    <string name="builtin_gaming_desc">CPU al máximo, GPU fija a 1040 MHz (OPP 10), límite POWERHAL de GPU evadido, 120 Hz forzados y vigilante de carga activo.</string>
+    <string name="builtin_gaming_desc">CPU al máximo, GPU fija a 1040 MHz (OPP 10), límites POWERHAL de GPU y CPU evadidos, 120 Hz forzados y vigilante de carga activo.</string>
 </resources>

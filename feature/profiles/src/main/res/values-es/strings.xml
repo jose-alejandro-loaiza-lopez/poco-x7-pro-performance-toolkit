@@ -30,8 +30,10 @@
     <string name="profiles_summary_thermal_on">mi_thermald activo</string>
     <string name="profiles_summary_thermal_off">mi_thermald detenido</string>
     <string name="profiles_badge_watch">Watch carga</string>
-    <string name="profiles_badge_120hz">120 Hz</string>
-    <string name="profiles_badge_powerhal">POWERHAL evadido</string>
+    <string name="profiles_badge_hz">%1$d Hz</string>
+    <string name="profiles_badge_powerhal_gpu">POWERHAL GPU</string>
+    <string name="profiles_badge_powerhal_cpu">POWERHAL CPU</string>
+    <string name="profiles_badge_locked">Bloqueado</string>
     <string name="profiles_json_mime">application/json</string>
     <string name="profiles_export_filename">rodin-control-profiles.json</string>
 
@@ -59,12 +61,15 @@
     <string name="editor_gpu_none">No hay OPPs de GPU disponibles en este dispositivo.</string>
     <string name="editor_opp_option">OPP %1$d · %2$d MHz</string>
     <string name="editor_extras_title">Extras</string>
+    <string name="editor_powerhal_cpu_title">Evitar límite POWERHAL de CPU (todos los juegos)</string>
+    <string name="editor_powerhal_cpu_desc">Mantiene los topes de CPU de POWERHAL de MediaTek de los perfiles por app (p. ej. Genshin Impact a 1500/2600/2600 MHz) en los máximos de hardware para todas las apps/juegos. Los rangos de CPU y límites térmicos de este perfil siguen aplicando; se restaura con stock.</string>
     <string name="editor_powerhal_title">Evitar límite POWERHAL de GPU (todos los juegos)</string>
     <string name="editor_powerhal_desc">Desactiva el techo de GPU de POWERHAL de MediaTek para todas las apps/juegos, de modo que los perfiles por app (p. ej. Genshin Impact a 754 MHz) no recorten la GPU. Los límites térmicos del kernel/HAL siguen activos; se restaura con stock.</string>
     <string name="editor_watch_title">Vigilante de carga</string>
     <string name="editor_watch_desc">Aplica stock y reactiva mi_thermald al conectar el cargador, recuperando la carga rápida de ~90 W.</string>
-    <string name="editor_force120_title">Forzar 120 Hz (force120)</string>
-    <string name="editor_force120_desc">Mantiene la pantalla a 120 Hz con un watchdog de HyperOS.</string>
+    <string name="editor_refresh_title">Tasa de refresco forzada</string>
+    <string name="editor_refresh_desc">Fija la pantalla a 30, 60, 90 o 120 Hz mientras este perfil esté activo. Off deja el refresco automático; stock restaura el modo automático.</string>
+    <string name="editor_refresh_off">Off</string>
     <string name="editor_builtin_note">Perfil integrado: puedes editarlo y restaurar los valores originales luego en Perfiles → Restablecer integrados.</string>
     <string name="editor_risk_note">Perfil de alto riesgo: detiene mi_thermald o fija la GPU. Se recomienda mantener la guardia térmica y el vigilante de carga.</string>
     <string name="editor_save">Guardar perfil</string>

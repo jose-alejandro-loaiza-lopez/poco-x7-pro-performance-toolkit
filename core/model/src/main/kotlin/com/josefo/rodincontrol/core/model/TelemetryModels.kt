@@ -41,9 +41,10 @@ data class ThermalGuardInfo(
     val lastTriggeredAtEpochMs: Long? = null,
 )
 
-data class Force120Info(
+data class RefreshRateInfo(
     val active: Boolean = false,
     val currentHz: Float? = null,
+    val targetHz: Int? = null,
 )
 
 data class DeviceSnapshot(
@@ -58,7 +59,8 @@ data class DeviceSnapshot(
     val battery: BatteryInfo = BatteryInfo(),
     val watch: WatchdogInfo = WatchdogInfo(),
     val guard: ThermalGuardInfo = ThermalGuardInfo(),
-    val force120: Force120Info = Force120Info(),
+    val refreshRate: RefreshRateInfo = RefreshRateInfo(),
+    val powerHalCpuBypassActive: Boolean = false,
     val error: String? = null,
 ) {
     fun policy(cluster: CpuCluster): CpuPolicyState? =

@@ -38,10 +38,11 @@ class DeviceControlRepositoryImpl(
             thermalArg(cpu.thermalMode),
             flag(cpu.releaseCpuLimits),
             flag(profile.chargerWatch),
-            flag(profile.force120),
+            profile.forceRefreshRateHz.toString(),
             flag(guardEnabled),
             guardLimitC.coerceIn(55, 90).toString(),
             flag(profile.bypassPowerHalGpuLimit),
+            flag(profile.bypassPowerHalCpuLimit),
         )
     }
 
@@ -63,6 +64,7 @@ class DeviceControlRepositoryImpl(
         flag(config.chargerWatch),
         flag(guardEnabled),
         guardLimitC.coerceIn(55, 90).toString(),
+        flag(config.bypassPowerHalCpuLimit),
     )
 
     override suspend fun setGpuOpp(
@@ -80,8 +82,8 @@ class DeviceControlRepositoryImpl(
 
     override suspend fun restoreAllStock(): AppResult<Unit> = run("restore-all")
 
-    override suspend fun setForce120(enabled: Boolean): AppResult<Unit> =
-        run("force120", if (enabled) "start" else "stop")
+    override suspend fun setRefreshRate(hz: Int?): AppResult<Unit> =
+        run("refresh-rate", hz?.toString() ?: "off")
 
     override suspend fun setThermalGuard(enabled: Boolean, limitC: Int): AppResult<Unit> = run(
         "guard-set",
@@ -91,6 +93,9 @@ class DeviceControlRepositoryImpl(
 
     override suspend fun setPowerHalBypass(enabled: Boolean): AppResult<Unit> =
         run("powerhal-bypass", if (enabled) "1" else "0")
+
+    override suspend fun setPowerHalCpuBypass(enabled: Boolean): AppResult<Unit> =
+        run("powerhal-cpu-bypass", if (enabled) "1" else "0")
 
     override suspend fun stopChargeWatch(): AppResult<Unit> = run("watch-stop")
 
@@ -109,7 +114,7 @@ class DeviceControlRepositoryImpl(
                                 "invalid_governor" -> com.josefo.rodincontrol.core.common.ErrorCode.INVALID_GOVERNOR
                                 "invalid_opp_index", "gpu_table_missing", "gpu_not_writable" ->
                                     com.josefo.rodincontrol.core.common.ErrorCode.INVALID_OPP
-                                "powerhal_unavailable" ->
+                                "powerhal_unavailable", "powerhal_cpu_unavailable" ->
                                     com.josefo.rodincontrol.core.common.ErrorCode.DEVICE_UNSUPPORTED
                                 else -> com.josefo.rodincontrol.core.common.ErrorCode.COMMAND_FAILED
                             },

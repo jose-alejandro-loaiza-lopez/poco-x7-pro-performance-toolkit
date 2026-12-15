@@ -19,6 +19,9 @@ class GetProfileUseCase(private val repository: ProfileRepository) {
 
 class SaveProfileUseCase(private val repository: ProfileRepository) {
     suspend operator fun invoke(profile: Profile): AppResult<Unit> {
+        if (profile.id == BuiltInIds.STOCK) {
+            return AppResult.Failure(AppError(ErrorCode.INVALID_PROFILE, "STOCK_PROFILE_READ_ONLY"))
+        }
         val normalized = ProfileValidator.normalize(profile)
         val issues = ProfileValidator.validate(normalized)
         if (issues.isNotEmpty()) {

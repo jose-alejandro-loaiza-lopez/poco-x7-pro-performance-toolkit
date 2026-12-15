@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.josefo.rodincontrol.core.common.AppError
 import com.josefo.rodincontrol.core.common.AppResult
+import com.josefo.rodincontrol.core.model.BuiltInIds
 import com.josefo.rodincontrol.core.model.CpuCluster
 import com.josefo.rodincontrol.core.model.CpuProfileConfig
 import com.josefo.rodincontrol.core.model.DeviceSnapshot
@@ -15,6 +16,7 @@ import com.josefo.rodincontrol.core.model.GpuMode
 import com.josefo.rodincontrol.core.model.GpuOpp
 import com.josefo.rodincontrol.core.model.GpuProfileConfig
 import com.josefo.rodincontrol.core.model.Profile
+import com.josefo.rodincontrol.core.model.RefreshRates
 import com.josefo.rodincontrol.core.model.ThermalMode
 import com.josefo.rodincontrol.domain.usecase.GetGpuOppsUseCase
 import com.josefo.rodincontrol.domain.usecase.GetProfileUseCase
@@ -37,6 +39,7 @@ data class ProfileEditorUiState(
     val opps: List<GpuOpp> = emptyList(),
     val editingId: String? = null,
     val isBuiltIn: Boolean = false,
+    val isReadOnly: Boolean = false,
     val name: String = "",
     val description: String = "",
     val governor: String = "",
@@ -49,8 +52,9 @@ data class ProfileEditorUiState(
     val gpuOppIndex: Int? = null,
     val gpuOppMhz: Int? = null,
     val chargerWatch: Boolean = true,
-    val force120: Boolean = false,
+    val refreshRateHz: Int = RefreshRates.OFF,
     val bypassPowerHalGpuLimit: Boolean = false,
+    val bypassPowerHalCpuLimit: Boolean = false,
     val initialized: Boolean = false,
     val saving: Boolean = false,
     val saved: Boolean = false,
@@ -171,6 +175,7 @@ class ProfileEditorViewModel(
                 opps = opps,
                 editingId = existing?.id,
                 isBuiltIn = existing?.isBuiltIn ?: false,
+                isReadOnly = existing?.id == BuiltInIds.STOCK,
                 name = existing?.name.orEmpty(),
                 description = existing?.description.orEmpty(),
                 governor = defaultGov,
@@ -183,8 +188,9 @@ class ProfileEditorViewModel(
                 gpuOppIndex = defaultOppIndex,
                 gpuOppMhz = defaultOppMhz,
                 chargerWatch = existing?.chargerWatch ?: true,
-                force120 = existing?.force120 ?: false,
+                refreshRateHz = existing?.forceRefreshRateHz ?: RefreshRates.OFF,
                 bypassPowerHalGpuLimit = existing?.bypassPowerHalGpuLimit ?: false,
+                bypassPowerHalCpuLimit = existing?.bypassPowerHalCpuLimit ?: false,
                 initialized = true,
             )
         }
@@ -246,9 +252,10 @@ class ProfileEditorViewModel(
         _uiState.update { it.copy(chargerWatch = enabled) }
     }
 
-    fun setForce120(enabled: Boolean) {
-        if (_uiState.value.saving) return
-        _uiState.update { it.copy(force120 = enabled) }
+    fun setRefreshRateHz(hz: Int) {
+        val state = _uiState.value
+        if (state.saving || !RefreshRates.isValid(hz)) return
+        _uiState.update { it.copy(refreshRateHz = hz) }
     }
 
     fun setBypassPowerHalGpuLimit(enabled: Boolean) {
@@ -256,9 +263,14 @@ class ProfileEditorViewModel(
         _uiState.update { it.copy(bypassPowerHalGpuLimit = enabled) }
     }
 
+    fun setBypassPowerHalCpuLimit(enabled: Boolean) {
+        if (_uiState.value.saving) return
+        _uiState.update { it.copy(bypassPowerHalCpuLimit = enabled) }
+    }
+
     fun save() {
         val state = _uiState.value
-        if (state.saving || !state.initialized) return
+        if (state.saving || !state.initialized || state.isReadOnly) return
         if (state.name.isBlank()) {
             _uiState.update { it.copy(nameError = true) }
             return
@@ -283,8 +295,9 @@ class ProfileEditorViewModel(
                 freqMhz = if (gpuFixed) state.gpuOppMhz else null,
             ),
             chargerWatch = state.chargerWatch,
-            force120 = state.force120,
+            forceRefreshRateHz = state.refreshRateHz,
             bypassPowerHalGpuLimit = state.bypassPowerHalGpuLimit,
+            bypassPowerHalCpuLimit = state.bypassPowerHalCpuLimit,
         )
         _uiState.update { it.copy(saving = true) }
         viewModelScope.launch {
