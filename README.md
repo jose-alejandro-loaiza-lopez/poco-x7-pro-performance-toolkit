@@ -1,6 +1,6 @@
 # Rodin Control
 
-**English:** Root performance toolkit for **POCO X7 Pro (`rodin`, MediaTek Dimensity 8400 / Mali-G720)** — runtime CPU/GPU frequency and governor tuning, editable profiles, Auto/60/90/120 Hz refresh forcing, POWERHAL GPU/CPU bypass, thermal guard, charge watchdog and HyperOS battery setup. Runtime-only, KernelSU/Magisk, Android 16.
+**English:** [Read this README in English](README.en.md) — root performance toolkit for **POCO X7 Pro (`rodin`, MediaTek Dimensity 8400 / Mali-G720)** with runtime CPU/GPU tuning, editable profiles, Auto/60/90/120 Hz refresh forcing, POWERHAL GPU/CPU bypass, thermal guard, charge watchdog and HyperOS battery setup. Runtime-only, KernelSU/Magisk, Android 16.
 
 Aplicación Android **Kotlin + Jetpack Compose** para controlar en runtime las frecuencias de **CPU y GPU**, governors, perfiles editables, tasa de refresco forzada (60/90/120 Hz o Auto), bypass de límites POWERHAL de GPU y CPU, vigilante de carga y guardia térmica en el **POCO X7 Pro** (`rodin`, MediaTek MT6899 / Dimensity 8400-Ultra, Mali-G720 MC7), con **bootloader bloqueado** y root temporal (KernelSU / Magisk).
 
@@ -22,7 +22,7 @@ Aplicación Android **Kotlin + Jetpack Compose** para controlar en runtime las f
   - **Guardia térmica:** límite configurable (55–90 °C, 72 °C por defecto); si la temperatura máxima del núcleo lo alcanza, restaura stock automáticamente.
   - **Confirmación de alto riesgo:** aviso antes de detener `mi_thermald` o fijar GPU (desactivable en Ajustes).
   - **Validación y normalización:** rangos, governor, OPP y la invariante *GPU fijada ⇒ `mi_thermald` detenido*.
-- **Extras:** tasa de refresco forzada a **60, 90 o 120 Hz** o **Auto** (modo preferido de Android + ajustes del sistema, sin watchdog), botón para abrir el [repositorio en GitHub](https://github.com/jose-alejandro-loaiza-lopez/rodin-control), intervalo de telemetría (1/2/3 s), idioma de la app (Sistema/English/Español) y restauración completa de fábrica.
+- **Extras:** tasa de refresco forzada a **60, 90 o 120 Hz** o **Auto** (modo preferido de Android + ajustes del sistema, sin watchdog), botón para abrir el [repositorio en GitHub](https://github.com/jose-alejandro-loaiza-lopez/poco-x7-pro-performance-toolkit), intervalo de telemetría (1/2/3 s), idioma de la app (Sistema/English/Español) y restauración completa de fábrica.
 - **Bilingüe ES/EN** según el idioma del sistema y **Material 3 Expressive oscuro** con acentos por clúster.
 - **Sin permisos especiales:** no pide Internet, almacenamiento ni notificaciones. Todo el control pasa por `su`.
 
@@ -30,7 +30,7 @@ Aplicación Android **Kotlin + Jetpack Compose** para controlar en runtime las f
 
 ## Requisitos
 
-- POCO X7 Pro (`rodin`) con Android 16 (probado en HyperOS; el motor shell espera los nodos de MT6899).
+- POCO X7 Pro (`rodin`) con Android 16 / HyperOS 3 (el motor shell espera los nodos de MT6899). Probado en dispositivo real, incluidas pruebas con **Genshin Impact** instalado para validar la evasión de POWERHAL GPU/CPU.
 - Root por **KernelSU** o **Magisk** con `su` funcional para la app.
 - Para compilar: JDK 17+ (probado con JDK 21), Android SDK con platform 36 y build-tools 36.0.0.
 
@@ -39,8 +39,8 @@ Aplicación Android **Kotlin + Jetpack Compose** para controlar en runtime las f
 ### Desde código
 
 ```bash
-git clone https://github.com/jose-alejandro-loaiza-lopez/rodin-control.git
-cd rodin-control
+git clone https://github.com/jose-alejandro-loaiza-lopez/poco-x7-pro-performance-toolkit.git
+cd poco-x7-pro-performance-toolkit
 ./gradlew assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
@@ -246,7 +246,7 @@ El workflow `.github/workflows/android.yml` ejecuta pruebas, lint y build debug 
 
 ## Descargo de responsabilidad
 
-Este proyecto no está afiliado a Xiaomi, POCO, MediaTek, Android ni Project Sekai. Úsalo solo en tu dispositivo y entiende los riesgos de ejecutar comandos como root. Los cambios de CPU/GPU/thermal son en runtime y no persistentes; el forzado de tasa de refresco modifica settings/props de pantalla que pueden persistir hasta restaurar.
+Este proyecto no está afiliado a Xiaomi, POCO, MediaTek ni Android. Úsalo solo en tu dispositivo y entiende los riesgos de ejecutar comandos como root. Los cambios de CPU/GPU/thermal son en runtime y no persistentes; el forzado de tasa de refresco modifica settings/props de pantalla que pueden persistir hasta restaurar.
 
 ## Licencia
 

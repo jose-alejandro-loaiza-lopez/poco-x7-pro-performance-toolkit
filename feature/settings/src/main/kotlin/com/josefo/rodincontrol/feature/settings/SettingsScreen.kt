@@ -768,4 +768,4 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     else -> null
 }
 
-private const val REPOSITORY_URL = "https://github.com/jose-alejandro-loaiza-lopez/rodin-control"
+private const val REPOSITORY_URL = "https://github.com/jose-alejandro-loaiza-lopez/poco-x7-pro-performance-toolkit"
