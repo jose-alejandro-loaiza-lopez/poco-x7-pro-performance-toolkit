@@ -1,5 +1,8 @@
 package com.josefo.rodincontrol.feature.settings
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -106,6 +109,10 @@ fun SettingsRoute(
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
+            if (event is SettingsEvent.LanguageChanged) {
+                context.findActivity()?.recreate()
+                return@collect
+            }
             val message = when (event) {
                 is SettingsEvent.Error -> context.getString(
                     R.string.settings_error,
@@ -121,6 +128,7 @@ fun SettingsRoute(
                 SettingsEvent.GuardUpdated -> context.getString(R.string.settings_guard_updated)
                 SettingsEvent.WatchStopped -> context.getString(R.string.settings_watch_stopped_msg)
                 SettingsEvent.StockRestored -> context.getString(R.string.settings_stock_restored)
+                SettingsEvent.LanguageChanged -> return@collect
             }
             snackbarHostState.showSnackbar(message)
         }
@@ -211,6 +219,7 @@ fun SettingsRoute(
                             state = state,
                             onConfirmHighRiskChange = viewModel::setConfirmHighRisk,
                             onIntervalChange = viewModel::setTelemetryInterval,
+                            onLanguageChange = viewModel::setLanguage,
                         )
                     }
                     item {
@@ -260,11 +269,9 @@ private fun RefreshRateCard(
 ) {
     val refresh = state.snapshot?.refreshRate
     val active = refresh?.active == true
-    val selected = if (active) {
-        refresh?.targetHz?.takeIf { RefreshRates.isValid(it) } ?: RefreshRates.OFF
-    } else {
-        RefreshRates.OFF
-    }
+    val selected = state.settings.preferredRefreshRateHz
+        .takeIf { RefreshRates.isValid(it) }
+        ?: RefreshRates.OFF
     GradientCard(accent = RodinPalette.Primary) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -293,12 +300,12 @@ private fun RefreshRateCard(
             color = RodinPalette.OnSurfaceMuted,
         )
         Spacer(Modifier.height(12.dp))
-        val offLabel = stringResource(R.string.settings_refresh_off)
+        val autoLabel = stringResource(R.string.settings_refresh_auto)
         PillSelector(
             options = RefreshRates.ALL,
             selected = selected,
             onSelect = { hz -> onSelect(hz.takeIf { it != RefreshRates.OFF }) },
-            label = { hz -> if (hz == RefreshRates.OFF) offLabel else hz.toString() },
+            label = { hz -> if (hz == RefreshRates.OFF) autoLabel else hz.toString() },
             enabled = enabled && !state.refreshBusy,
         )
         refresh?.currentHz?.let { hz ->
@@ -550,6 +557,7 @@ private fun GeneralCard(
     state: SettingsUiState,
     onConfirmHighRiskChange: (Boolean) -> Unit,
     onIntervalChange: (Long) -> Unit,
+    onLanguageChange: (String) -> Unit,
 ) {
     val settings = state.settings
     GradientCard {
@@ -588,6 +596,35 @@ private fun GeneralCard(
                     1000L -> interval1
                     2000L -> interval2
                     else -> interval3
+                }
+            },
+        )
+        Spacer(Modifier.height(12.dp))
+        HorizontalDivider(color = RodinPalette.Outline.copy(alpha = 0.45f))
+        Spacer(Modifier.height(12.dp))
+        Text(
+            text = stringResource(R.string.settings_language_title),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = stringResource(R.string.settings_language_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = RodinPalette.OnSurfaceMuted,
+        )
+        Spacer(Modifier.height(8.dp))
+        val langSystem = stringResource(R.string.settings_language_system)
+        val langEnglish = stringResource(R.string.settings_language_english)
+        val langSpanish = stringResource(R.string.settings_language_spanish)
+        PillSelector(
+            options = AppSettings.LANGUAGE_OPTIONS,
+            selected = settings.language,
+            onSelect = onLanguageChange,
+            label = { lang ->
+                when (lang) {
+                    AppSettings.LANGUAGE_ENGLISH -> langEnglish
+                    AppSettings.LANGUAGE_SPANISH -> langSpanish
+                    else -> langSystem
                 }
             },
         )
@@ -724,5 +761,11 @@ private fun formatDateTime(epochMs: Long): String =
 
 private fun formatHz(hz: Float): String =
     if (hz % 1f == 0f) hz.toInt().toString() else String.format("%.1f", hz)
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
 
 private const val REPOSITORY_URL = "https://github.com/jose-alejandro-loaiza-lopez/rodin-control"

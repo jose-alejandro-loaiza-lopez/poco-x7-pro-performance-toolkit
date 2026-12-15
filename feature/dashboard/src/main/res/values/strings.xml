@@ -15,7 +15,7 @@
     <string name="dashboard_profiles_label">Quick profiles</string>
     <string name="dashboard_restore_stock">Restore stock</string>
     <string name="dashboard_restore_title">Restore factory values</string>
-    <string name="dashboard_restore_message">CPU, GPU and mi_thermald will be restored to factory values, the POWERHAL GPU and CPU limits will be re-enabled, forced refresh rate will be cleared, and the charge watchdog and thermal guard will be stopped. Continue?</string>
+    <string name="dashboard_restore_message">CPU, GPU and mi_thermald will be restored to factory values, the POWERHAL GPU and CPU limits will be re-enabled, refresh rate will return to your preferred rate from Settings (or Auto), and the charge watchdog and thermal guard will be stopped. Continue?</string>
     <string name="dashboard_restore_confirm">Restore</string>
     <string name="dashboard_cpu_title">CPU · Dimensity 8400-Ultra</string>
     <string name="cluster_little">Efficiency</string>

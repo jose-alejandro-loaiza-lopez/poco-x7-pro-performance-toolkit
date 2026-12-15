@@ -628,7 +628,7 @@ guard_apply() { # on limit
 # Apply the chosen rate once through Android's persistent preferred display
 # mode + matching system refresh settings. No watchdog/daemon is spawned:
 # DisplayManager keeps the preferred mode pinned by itself. Stock values are
-# saved the first time forcing is enabled and restored on Off/stock.
+# saved the first time forcing is enabled and restored on Auto/stock.
 refresh_setting() { # namespace key value
   _rf_cur=$(settings get "$1" "$2" 2>/dev/null)
   if [ "$_rf_cur" != "$3" ]; then
@@ -776,7 +776,7 @@ refresh_set_global_value() {
 
 refresh_start() { # hz
   _rf_target=${1:-}
-  case "$_rf_target" in 30|60|90|120) : ;; *) echo "error=invalid_refresh_rate"; return 1;; esac
+  case "$_rf_target" in 60|90|120) : ;; *) echo "error=invalid_refresh_rate"; return 1;; esac
   ensure_state_dir
   refresh_legacy_stop
   refresh_save_originals || { echo "error=refresh_save_failed"; return 1; }
@@ -1005,7 +1005,7 @@ print_snapshot() {
   rd "$REFRESH_TARGET"; _ref_target=$RV
   _ref_active=0
   case "$_ref_target" in
-    30|60|90|120)
+    60|90|120)
       refresh_preferred_read
       refresh_preferred_matches "$_ref_target" && _ref_active=1
       ;;
@@ -1060,7 +1060,7 @@ cmd_profile_apply() {
   case "$_refresh" in
     0) : ;;
     1) _refresh=120 ;;
-    30|60|90|120) : ;;
+    60|90|120) : ;;
     *) fail invalid_refresh_rate ;;
   esac
   case "$_pbypass" in 0|1) : ;; *) _pbypass=0;; esac
@@ -1222,7 +1222,7 @@ cmd_refresh_rate() {
       refresh_stop
       echo "refresh=0"
       ;;
-    30|60|90|120)
+    60|90|120)
       refresh_start "$1" || exit 1
       echo "refresh=$1"
       ;;
@@ -1282,7 +1282,7 @@ Uso: rodin.sh <comando>
   guard-set <0|1> <limitC>
   powerhal-bypass <0|1>
   powerhal-cpu-bypass <0|1>
-  refresh-rate <30|60|90|120|off>
+  refresh-rate <60|90|120|off>
   force120 <start|stop|restart|status>
 EOF
 }

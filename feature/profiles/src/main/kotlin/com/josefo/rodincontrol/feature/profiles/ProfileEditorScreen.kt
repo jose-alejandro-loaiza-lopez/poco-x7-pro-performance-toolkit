@@ -407,14 +407,6 @@ private fun EditorContent(
                     label = { if (it == ThermalMode.RUNNING) thermalRunningLabel else thermalStoppedLabel },
                     enabled = !busy && !gpuFixed,
                 )
-                if (gpuFixed) {
-                    Spacer(Modifier.height(8.dp))
-                    InfoBanner(
-                        text = stringResource(R.string.editor_thermal_forced),
-                        color = RodinPalette.Warning,
-                        icon = Icons.Rounded.Warning,
-                    )
-                }
                 Spacer(Modifier.height(12.dp))
                 EditorSwitchRow(
                     title = stringResource(R.string.editor_release_title),
@@ -439,6 +431,12 @@ private fun EditorContent(
                     enabled = !busy,
                 )
                 if (state.gpuMode == GpuMode.FIXED) {
+                    Spacer(Modifier.height(8.dp))
+                    InfoBanner(
+                        text = stringResource(R.string.editor_thermal_forced),
+                        color = RodinPalette.Warning,
+                        icon = Icons.Rounded.Warning,
+                    )
                     Spacer(Modifier.height(12.dp))
                     if (state.opps.isEmpty()) {
                         InfoBanner(
@@ -495,12 +493,12 @@ private fun EditorContent(
                     color = RodinPalette.OnSurfaceMuted,
                 )
                 Spacer(Modifier.height(8.dp))
-                val refreshOffLabel = stringResource(R.string.editor_refresh_off)
+                val refreshAutoLabel = stringResource(R.string.editor_refresh_auto)
                 PillSelector(
                     options = RefreshRates.ALL,
                     selected = state.refreshRateHz,
                     onSelect = onRefreshRateChange,
-                    label = { hz -> if (hz == RefreshRates.OFF) refreshOffLabel else hz.toString() },
+                    label = { hz -> if (hz == RefreshRates.OFF) refreshAutoLabel else hz.toString() },
                     enabled = !busy,
                 )
                 Spacer(Modifier.height(14.dp))

@@ -7,6 +7,7 @@ import com.josefo.rodincontrol.core.common.DispatcherProvider
 import com.josefo.rodincontrol.core.common.ErrorCode
 import com.josefo.rodincontrol.core.model.BuiltInIds
 import com.josefo.rodincontrol.core.model.Profile
+import com.josefo.rodincontrol.core.model.RefreshRates
 import com.josefo.rodincontrol.data.R
 import com.josefo.rodincontrol.data.mapper.PROFILES_SCHEMA_VERSION
 import com.josefo.rodincontrol.data.mapper.ProfileDto
@@ -194,7 +195,15 @@ class ProfileRepositoryImpl(
                 } else {
                     dto.profiles
                 }
-                val candidates = sourceProfiles.map { ProfileValidator.normalize(it.toDomain()) }
+                val candidates = sourceProfiles.map { dto ->
+                    val normalized = ProfileValidator.normalize(dto.toDomain())
+                    if (!RefreshRates.isValid(normalized.forceRefreshRateHz)) {
+                        migrated = true
+                        normalized.copy(forceRefreshRateHz = RefreshRates.OFF)
+                    } else {
+                        normalized
+                    }
+                }
                 val seen = mutableSetOf<String>()
                 val valid = candidates.filter { profile ->
                     profile.id.isNotBlank() && seen.add(profile.id) &&

@@ -161,6 +161,25 @@ class ApplyProfileUseCaseTest {
     }
 
     @Test
+    fun `stock and auto profiles restore preferred refresh rate from settings`() = runTest {
+        val control = FakeControlRepository()
+        val settings = FakeSettingsRepository(AppSettings(preferredRefreshRateHz = 90))
+        val useCase = ApplyProfileUseCase(control, settings)
+        val stock = DefaultProfiles.builtIns()
+            .first { it.id == com.josefo.rodincontrol.core.model.BuiltInIds.STOCK }
+
+        assertTrue(useCase(stock) is AppResult.Success)
+        assertEquals(90, control.lastProfile?.forceRefreshRateHz)
+
+        val gaming = DefaultProfiles.builtIns().first { it.name == "Gaming" }
+        assertTrue(useCase(gaming) is AppResult.Success)
+        assertEquals(120, control.lastProfile?.forceRefreshRateHz)
+
+        assertTrue(useCase(stock) is AppResult.Success)
+        assertEquals(90, control.lastProfile?.forceRefreshRateHz)
+    }
+
+    @Test
     fun `root failure does not mark profile as active`() = runTest {
         val control = FakeControlRepository(
             result = AppResult.Failure(AppError(ErrorCode.ROOT_DENIED, "denied")),

@@ -65,6 +65,9 @@ class ProfileValidatorTest {
         val invalid = profile().copy(forceRefreshRateHz = 45)
         assertTrue(ProfileValidator.validate(invalid).contains(ProfileIssue.INVALID_REFRESH_RATE))
 
+        val removed30 = profile().copy(forceRefreshRateHz = 30)
+        assertTrue(ProfileValidator.validate(removed30).contains(ProfileIssue.INVALID_REFRESH_RATE))
+
         assertTrue(ProfileValidator.isValid(profile().copy(forceRefreshRateHz = 90)))
         assertTrue(ProfileValidator.isValid(profile().copy(forceRefreshRateHz = 0)))
     }

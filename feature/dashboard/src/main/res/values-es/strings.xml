@@ -15,7 +15,7 @@
     <string name="dashboard_profiles_label">Perfiles rápidos</string>
     <string name="dashboard_restore_stock">Restaurar stock</string>
     <string name="dashboard_restore_title">Restaurar valores de fábrica</string>
-    <string name="dashboard_restore_message">Se restaurarán CPU, GPU y mi_thermald a valores de fábrica, se reactivarán los límites POWERHAL de GPU y CPU, se quitará la tasa de refresco forzada y se detendrán el vigilante de carga y la guardia térmica. ¿Continuar?</string>
+    <string name="dashboard_restore_message">Se restaurarán CPU, GPU y mi_thermald a valores de fábrica, se reactivarán los límites POWERHAL de GPU y CPU, la tasa de refresco volverá a la preferida en Ajustes (o Auto) y se detendrán el vigilante de carga y la guardia térmica. ¿Continuar?</string>
     <string name="dashboard_restore_confirm">Restaurar</string>
     <string name="dashboard_cpu_title">CPU · Dimensity 8400-Ultra</string>
     <string name="cluster_little">Eficiencia</string>

@@ -33,7 +33,6 @@
     <string name="profiles_badge_hz">%1$d Hz</string>
     <string name="profiles_badge_powerhal_gpu">POWERHAL GPU</string>
     <string name="profiles_badge_powerhal_cpu">POWERHAL CPU</string>
-    <string name="profiles_badge_locked">Locked</string>
     <string name="profiles_json_mime">application/json</string>
     <string name="profiles_export_filename">rodin-control-profiles.json</string>
 
@@ -68,8 +67,8 @@
     <string name="editor_watch_title">Charge watchdog</string>
     <string name="editor_watch_desc">Applies stock and restarts mi_thermald when the charger is connected, recovering ~90 W fast charging.</string>
     <string name="editor_refresh_title">Forced refresh rate</string>
-    <string name="editor_refresh_desc">Pins the panel at 30, 60, 90 or 120 Hz while this profile is active using the Android preferred display mode and the matching system refresh settings, without a background watchdog. Off leaves automatic refresh; stock clears the pin.</string>
-    <string name="editor_refresh_off">Off</string>
+    <string name="editor_refresh_desc">Pins the panel at 60, 90 or 120 Hz while this profile is active using the Android preferred display mode and the matching system refresh settings, without a background watchdog. Auto uses the default configured in Settings (or system automatic refresh if none); stock clears profile overrides and restores that default.</string>
+    <string name="editor_refresh_auto">Auto</string>
     <string name="editor_builtin_note">Built-in profile: you can edit it and restore the defaults later from Profiles → Reset built-ins.</string>
     <string name="editor_risk_note">High-risk profile: it stops mi_thermald or pins the GPU. The thermal guard and charge watchdog are recommended.</string>
     <string name="editor_save">Save profile</string>

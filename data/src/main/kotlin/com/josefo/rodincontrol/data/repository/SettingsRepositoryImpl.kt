@@ -27,6 +27,7 @@ class SettingsRepositoryImpl(
     private val dispatchers: DispatcherProvider,
 ) : SettingsRepository {
 
+    private val appContext = context.applicationContext
     private val json = Json {
         prettyPrint = true
         ignoreUnknownKeys = true
@@ -94,7 +95,11 @@ class SettingsRepositoryImpl(
         }
         _settings.value = normalized
         loaded = true
-        if (normalized != restored) persistLocked(normalized)
+        if (normalized != restored) {
+            persistLocked(normalized)
+        } else {
+            syncLanguagePref(normalized.language)
+        }
     }
 
     private fun readBootId(): String? = runCatching {
@@ -110,8 +115,22 @@ class SettingsRepositoryImpl(
             file.writeText(payload)
             tmp.delete()
         }
+        syncLanguagePref(settings.language)
         true
     }.getOrDefault(false)
+
+    /**
+     * Mirrors the chosen language into SharedPreferences so MainActivity can apply
+     * the locale synchronously in attachBaseContext before the first composition.
+     */
+    private fun syncLanguagePref(language: String) {
+        runCatching {
+            appContext.getSharedPreferences(AppSettings.PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putString(AppSettings.KEY_LANGUAGE, language)
+                .commit()
+        }
+    }
 
     companion object {
         private const val FILE_NAME = "settings.json"

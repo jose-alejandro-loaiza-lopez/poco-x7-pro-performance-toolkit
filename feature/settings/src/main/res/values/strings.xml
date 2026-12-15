@@ -7,10 +7,10 @@
     <string name="settings_error">Error: %1$s</string>
 
     <string name="settings_refresh_title">Forced refresh rate</string>
-    <string name="settings_refresh_desc">Pins the panel at 30, 60, 90 or 120 Hz using Android\'s preferred display mode and the matching system refresh settings, without a background watchdog. Choose Off to stop forcing and return to automatic refresh.</string>
+    <string name="settings_refresh_desc">Default panel refresh rate: 60, 90 or 120 Hz, or Auto for system automatic refresh. The chosen rate is applied now and saved; Stock and profiles set to Auto restore it, while profiles with a fixed rate can override it. It uses Android\'s preferred display mode and the matching system refresh settings, without a background watchdog.</string>
     <string name="settings_refresh_active">Active · %1$s Hz</string>
     <string name="settings_refresh_inactive">Inactive</string>
-    <string name="settings_refresh_off">Off</string>
+    <string name="settings_refresh_auto">Auto</string>
     <string name="settings_refresh_panel">Panel: %1$s Hz</string>
     <string name="settings_refresh_enabled_msg">Refresh rate forced at %1$d Hz</string>
     <string name="settings_refresh_disabled_msg">Refresh rate forcing stopped (automatic mode)</string>
@@ -58,6 +58,11 @@
     <string name="settings_interval_1s">1 s</string>
     <string name="settings_interval_2s">2 s</string>
     <string name="settings_interval_3s">3 s</string>
+    <string name="settings_language_title">Language</string>
+    <string name="settings_language_desc">App language. System follows the device language.</string>
+    <string name="settings_language_system">System</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_language_spanish">Español</string>
 
     <string name="settings_device_title">Device &amp; safety</string>
     <string name="settings_device_root">Root</string>
@@ -72,7 +77,7 @@
     <string name="settings_repo_button">Open GitHub repository</string>
     <string name="settings_restore_stock">Restore factory values</string>
     <string name="settings_restore_title">Restore factory values</string>
-    <string name="settings_restore_message">CPU, GPU and mi_thermald will return to factory values, the POWERHAL GPU and CPU limits will be re-enabled, forced refresh rate will be cleared, and the charge watchdog and thermal guard will be stopped. Continue?</string>
+    <string name="settings_restore_message">CPU, GPU and mi_thermald will return to factory values, the POWERHAL GPU and CPU limits will be re-enabled, refresh rate will return to your preferred rate from Settings (or Auto), and the charge watchdog and thermal guard will be stopped. Continue?</string>
     <string name="settings_restore_confirm">Restore</string>
     <string name="settings_stock_restored">Factory values restored</string>
 </resources>

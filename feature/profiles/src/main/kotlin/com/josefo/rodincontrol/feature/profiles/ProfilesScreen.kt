@@ -392,9 +392,6 @@ private fun ProfileCard(
             if (profile.isBuiltIn) {
                 StatusPill(text = stringResource(DsR.string.common_built_in), color = RodinPalette.OnSurfaceMuted)
             }
-            if (profile.id == BuiltInIds.STOCK) {
-                StatusPill(text = stringResource(R.string.profiles_badge_locked), color = RodinPalette.OnSurfaceMuted)
-            }
             if (profile.isHighRisk) {
                 StatusPill(text = stringResource(DsR.string.common_high_risk), color = RodinPalette.Warning)
             }

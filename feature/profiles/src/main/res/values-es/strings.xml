@@ -33,7 +33,6 @@
     <string name="profiles_badge_hz">%1$d Hz</string>
     <string name="profiles_badge_powerhal_gpu">POWERHAL GPU</string>
     <string name="profiles_badge_powerhal_cpu">POWERHAL CPU</string>
-    <string name="profiles_badge_locked">Bloqueado</string>
     <string name="profiles_json_mime">application/json</string>
     <string name="profiles_export_filename">rodin-control-profiles.json</string>
 
@@ -68,8 +67,8 @@
     <string name="editor_watch_title">Vigilante de carga</string>
     <string name="editor_watch_desc">Aplica stock y reactiva mi_thermald al conectar el cargador, recuperando la carga rápida de ~90 W.</string>
     <string name="editor_refresh_title">Tasa de refresco forzada</string>
-    <string name="editor_refresh_desc">Fija la pantalla a 30, 60, 90 o 120 Hz mientras este perfil esté activo usando el modo preferido de Android y los ajustes de refresco del sistema correspondientes, sin vigilante en segundo plano. Off deja el refresco automático; stock quita la fijación.</string>
-    <string name="editor_refresh_off">Off</string>
+    <string name="editor_refresh_desc">Fija la pantalla a 60, 90 o 120 Hz mientras este perfil esté activo usando el modo preferido de Android y los ajustes de refresco del sistema correspondientes, sin vigilante en segundo plano. Auto usa la tasa configurada por defecto en Ajustes (o el refresco automático del sistema si no hay ninguna); stock quita la fijación del perfil y restaura esa tasa.</string>
+    <string name="editor_refresh_auto">Auto</string>
     <string name="editor_builtin_note">Perfil integrado: puedes editarlo y restaurar los valores originales luego en Perfiles → Restablecer integrados.</string>
     <string name="editor_risk_note">Perfil de alto riesgo: detiene mi_thermald o fija la GPU. Se recomienda mantener la guardia térmica y el vigilante de carga.</string>
     <string name="editor_save">Guardar perfil</string>

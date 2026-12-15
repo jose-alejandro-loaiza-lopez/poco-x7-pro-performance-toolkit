@@ -7,10 +7,10 @@
     <string name="settings_error">Error: %1$s</string>
 
     <string name="settings_refresh_title">Tasa de refresco forzada</string>
-    <string name="settings_refresh_desc">Fija la pantalla a 30, 60, 90 o 120 Hz usando el modo preferido de Android y los ajustes de refresco del sistema correspondientes, sin vigilante en segundo plano. Elige Off para dejar de forzar y volver al refresco automático.</string>
+    <string name="settings_refresh_desc">Tasa de refresco por defecto: 60, 90 o 120 Hz, o Auto para el refresco automático del sistema. La tasa elegida se aplica ahora y se guarda; Stock y los perfiles en Auto la restauran, mientras que los perfiles con una tasa fija pueden sobrescribirla. Usa el modo preferido de Android y los ajustes de refresco del sistema correspondientes, sin vigilante en segundo plano.</string>
     <string name="settings_refresh_active">Activo · %1$s Hz</string>
     <string name="settings_refresh_inactive">Inactivo</string>
-    <string name="settings_refresh_off">Off</string>
+    <string name="settings_refresh_auto">Auto</string>
     <string name="settings_refresh_panel">Pantalla: %1$s Hz</string>
     <string name="settings_refresh_enabled_msg">Tasa de refresco forzada a %1$d Hz</string>
     <string name="settings_refresh_disabled_msg">Forzado de tasa de refresco detenido (modo automático)</string>
@@ -58,6 +58,11 @@
     <string name="settings_interval_1s">1 s</string>
     <string name="settings_interval_2s">2 s</string>
     <string name="settings_interval_3s">3 s</string>
+    <string name="settings_language_title">Idioma</string>
+    <string name="settings_language_desc">Idioma de la app. Sistema sigue el idioma del dispositivo.</string>
+    <string name="settings_language_system">Sistema</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_language_spanish">Español</string>
 
     <string name="settings_device_title">Dispositivo y seguridad</string>
     <string name="settings_device_root">Root</string>
@@ -72,7 +77,7 @@
     <string name="settings_repo_button">Abrir repositorio en GitHub</string>
     <string name="settings_restore_stock">Restaurar valores de fábrica</string>
     <string name="settings_restore_title">Restaurar valores de fábrica</string>
-    <string name="settings_restore_message">CPU, GPU y mi_thermald volverán a valores de fábrica, se reactivarán los límites POWERHAL de GPU y CPU, se quitará la tasa de refresco forzada y se detendrán el vigilante de carga y la guardia térmica. ¿Continuar?</string>
+    <string name="settings_restore_message">CPU, GPU y mi_thermald volverán a valores de fábrica, se reactivarán los límites POWERHAL de GPU y CPU, la tasa de refresco volverá a la preferida en Ajustes (o Auto) y se detendrán el vigilante de carga y la guardia térmica. ¿Continuar?</string>
     <string name="settings_restore_confirm">Restaurar</string>
     <string name="settings_stock_restored">Valores de fábrica restaurados</string>
 </resources>

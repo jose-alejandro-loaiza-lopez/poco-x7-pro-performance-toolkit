@@ -24,8 +24,15 @@ class ApplyProfileUseCase(
             return AppResult.Failure(AppError(ErrorCode.INVALID_PROFILE, issues.joinToString(",") { it.name }))
         }
         val settings = settingsRepository.currentSettings()
+        val baselineRefreshHz = settings.preferredRefreshRateHz.takeIf { RefreshRates.isValid(it) }
+            ?: RefreshRates.OFF
+        val effectiveProfile = if (normalized.forceRefreshRateHz == RefreshRates.OFF) {
+            normalized.copy(forceRefreshRateHz = baselineRefreshHz)
+        } else {
+            normalized
+        }
         val result = controlRepository.applyProfile(
-            profile = normalized,
+            profile = effectiveProfile,
             guardEnabled = settings.thermalGuardEnabled,
             guardLimitC = settings.thermalGuardLimitC,
         )
@@ -105,20 +112,26 @@ class RestoreAllStockUseCase(
     private val settingsRepository: SettingsRepository,
 ) {
     suspend operator fun invoke(): AppResult<Unit> {
+        val settings = settingsRepository.currentSettings()
         val result = controlRepository.restoreAllStock()
-        if (result is AppResult.Success) {
-            settingsRepository.updateSettings {
-                it.copy(lastAppliedProfileId = BuiltInIds.STOCK, lastAppliedAtEpochMs = System.currentTimeMillis())
-            }
+        if (result is AppResult.Failure) return result
+        val baselineRefreshHz = settings.preferredRefreshRateHz.takeIf { RefreshRates.isValid(it) }
+            ?: RefreshRates.OFF
+        if (baselineRefreshHz != RefreshRates.OFF) {
+            val refreshResult = controlRepository.setRefreshRate(baselineRefreshHz)
+            if (refreshResult is AppResult.Failure) return refreshResult
         }
-        return result
+        settingsRepository.updateSettings {
+            it.copy(lastAppliedProfileId = BuiltInIds.STOCK, lastAppliedAtEpochMs = System.currentTimeMillis())
+        }
+        return AppResult.Success(Unit)
     }
 }
 
 class SetRefreshRateUseCase(
     private val controlRepository: DeviceControlRepository,
 ) {
-    /** null/0 = stop forcing (automatic); 30/60/90/120 = force that panel rate. */
+    /** null/0 = Auto (stop forcing); 60/90/120 = force that panel rate. */
     suspend operator fun invoke(hz: Int?): AppResult<Unit> {
         if (hz != null && !RefreshRates.isValid(hz)) {
             return AppResult.Failure(AppError(ErrorCode.INVALID_FREQUENCY, hz.toString()))
