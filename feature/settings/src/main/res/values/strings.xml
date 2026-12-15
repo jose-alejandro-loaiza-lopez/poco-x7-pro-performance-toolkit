@@ -6,14 +6,14 @@
     <string name="settings_loading">Loading settings…</string>
     <string name="settings_error">Error: %1$s</string>
 
-    <string name="settings_force120_title">Force 120 Hz (force120)</string>
-    <string name="settings_force120_desc">HyperOS watchdog that keeps the display at 120 Hz through settings and props. Stopping it does not restore the refresh rate: change it in system settings or reboot.</string>
-    <string name="settings_force120_active">Active · %1$s Hz</string>
-    <string name="settings_force120_inactive">Inactive</string>
-    <string name="settings_force120_enable">Enable 120 Hz</string>
-    <string name="settings_force120_disable">Stop watchdog</string>
-    <string name="settings_force120_enabled_msg">120 Hz forcing enabled</string>
-    <string name="settings_force120_disabled_msg">120 Hz watchdog stopped (refresh rate not restored)</string>
+    <string name="settings_refresh_title">Forced refresh rate</string>
+    <string name="settings_refresh_desc">Pins the panel at 30, 60, 90 or 120 Hz with a HyperOS watchdog. Choose Off to stop forcing and return to automatic refresh.</string>
+    <string name="settings_refresh_active">Active · %1$s Hz</string>
+    <string name="settings_refresh_inactive">Inactive</string>
+    <string name="settings_refresh_off">Off</string>
+    <string name="settings_refresh_panel">Panel: %1$s Hz</string>
+    <string name="settings_refresh_enabled_msg">Refresh rate forced at %1$d Hz</string>
+    <string name="settings_refresh_disabled_msg">Refresh rate forcing stopped (automatic mode)</string>
     <string name="settings_root_needed">Root is required for these controls.</string>
     <string name="settings_powerhal_title">POWERHAL GPU limit (games)</string>
     <string name="settings_powerhal_desc">MediaTek/Xiaomi per-app energy profiles can clamp the GPU when a game opens (e.g. Genshin Impact is locked to OPP 21 = 754 MHz by POWERHAL limiter 12). Evading it disables the POWERHAL GPU ceiling for every app/game, whichever game is opened. Kernel/HAL thermal limits (THERMAL_AP, PEAK_POWER, etc.) remain active. Restored with stock profile, GPU stock or factory restore.</string>
@@ -23,6 +23,12 @@
     <string name="settings_powerhal_bypassed">Evaded</string>
     <string name="settings_powerhal_bypassed_msg">POWERHAL GPU limit evaded</string>
     <string name="settings_powerhal_restored_msg">POWERHAL GPU limit restored</string>
+    <string name="settings_powerhal_cpu_title">POWERHAL CPU limit (games)</string>
+    <string name="settings_powerhal_cpu_desc">Per-app energy profiles can also clamp CPU clusters when a game opens (e.g. Genshin Impact to 1500/2600/2600 MHz). Evading it keeps the POWERHAL CPU limits at hardware maxima for every app/game, so CPU ranges selected in profiles and kernel thermal limits remain in control. Restored with stock profile or factory restore.</string>
+    <string name="settings_powerhal_cpu_bypassed_info">POWERHAL CPU limits are disabled for all apps. Your CPU ranges and thermal guard still apply; watch temperatures at high clocks.</string>
+    <string name="settings_powerhal_cpu_toggle">Evade POWERHAL CPU limit (all games)</string>
+    <string name="settings_powerhal_cpu_bypassed_msg">POWERHAL CPU limit evaded</string>
+    <string name="settings_powerhal_cpu_restored_msg">POWERHAL CPU limit restored</string>
 
     <string name="settings_guard_title">Thermal guard</string>
     <string name="settings_guard_desc">When the maximum core temperature (GPU/CPU/SoC) reaches the limit, stock is restored automatically and the charge watchdog is stopped.</string>
@@ -63,9 +69,10 @@
     <string name="settings_no">No</string>
     <string name="settings_device_mithermald">mi_thermald</string>
     <string name="settings_disclaimer">All changes are runtime: they are lost after reboot and never modify boot, AVB or system partitions. The thermal guard and charge watchdog help mitigate risks, but you use this app at your own responsibility.</string>
+    <string name="settings_repo_button">Open GitHub repository</string>
     <string name="settings_restore_stock">Restore factory values</string>
     <string name="settings_restore_title">Restore factory values</string>
-    <string name="settings_restore_message">CPU, GPU and mi_thermald will return to factory values, the POWERHAL GPU limit will be re-enabled, and the charge watchdog, thermal guard and force120 will be stopped. Continue?</string>
+    <string name="settings_restore_message">CPU, GPU and mi_thermald will return to factory values, the POWERHAL GPU and CPU limits will be re-enabled, forced refresh rate will be cleared, and the charge watchdog and thermal guard will be stopped. Continue?</string>
     <string name="settings_restore_confirm">Restore</string>
     <string name="settings_stock_restored">Factory values restored</string>
 </resources>

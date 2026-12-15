@@ -50,8 +50,22 @@ class ProfileValidatorTest {
         assertEquals(10, gaming.gpu.oppIndex)
         assertEquals(ThermalMode.STOPPED, gaming.cpu.thermalMode)
         assertTrue(gaming.chargerWatch)
-        assertTrue(gaming.force120)
+        assertEquals(120, gaming.forceRefreshRateHz)
         assertTrue(gaming.bypassPowerHalGpuLimit)
+        assertTrue(gaming.bypassPowerHalCpuLimit)
+
+        val performance = DefaultProfiles.builtIns()
+            .first { it.id == com.josefo.rodincontrol.core.model.BuiltInIds.PERFORMANCE }
+        assertTrue(performance.bypassPowerHalCpuLimit)
+    }
+
+    @Test
+    fun `invalid refresh rate is rejected`() {
+        val invalid = profile().copy(forceRefreshRateHz = 45)
+        assertTrue(ProfileValidator.validate(invalid).contains(ProfileIssue.INVALID_REFRESH_RATE))
+
+        assertTrue(ProfileValidator.isValid(profile().copy(forceRefreshRateHz = 90)))
+        assertTrue(ProfileValidator.isValid(profile().copy(forceRefreshRateHz = 0)))
     }
 
     @Test

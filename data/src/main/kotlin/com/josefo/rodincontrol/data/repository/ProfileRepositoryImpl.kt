@@ -54,6 +54,9 @@ class ProfileRepositoryImpl(
     }
 
     override suspend fun saveProfile(profile: Profile): AppResult<Unit> = withContext(dispatchers.io) {
+        if (profile.id == BuiltInIds.STOCK) {
+            return@withContext AppResult.Failure(AppError(ErrorCode.INVALID_PROFILE, "STOCK_PROFILE_READ_ONLY"))
+        }
         mutex.withLock {
             ensureLoadedLocked()
             val current = _profiles.value.toMutableList()
@@ -128,7 +131,7 @@ class ProfileRepositoryImpl(
         val imported = mutableListOf<Profile>()
         val ids = mutableSetOf<String>()
         val sourceProfiles = if (parsed.version < PROFILES_SCHEMA_VERSION) {
-            migrateLegacyProfiles(parsed.profiles)
+            migrateLegacyProfiles(parsed.profiles, parsed.version)
         } else {
             parsed.profiles
         }
@@ -151,8 +154,12 @@ class ProfileRepositoryImpl(
         mutex.withLock {
             ensureLoadedLocked()
             val defaults = builtIns()
+            val stockDefault = defaults.first { it.id == BuiltInIds.STOCK }
             val merged = buildList {
-                addAll(imported)
+                // Stock is immutable: imports cannot replace its factory definition.
+                imported.forEach { profile ->
+                    add(if (profile.id == BuiltInIds.STOCK) stockDefault else profile)
+                }
                 defaults.forEach { builtIn ->
                     if (none { it.id == builtIn.id }) add(builtIn)
                 }
@@ -181,7 +188,7 @@ class ProfileRepositoryImpl(
                 val dto = json.decodeFromString<ProfilesFileDto>(file.readText())
                 val sourceProfiles = if (dto.version < PROFILES_SCHEMA_VERSION) {
                     migrated = true
-                    migrateLegacyProfiles(dto.profiles)
+                    migrateLegacyProfiles(dto.profiles, dto.version)
                 } else {
                     dto.profiles
                 }
@@ -194,7 +201,16 @@ class ProfileRepositoryImpl(
                 if (valid.isEmpty()) {
                     null
                 } else {
-                    valid + defaults.filter { def -> valid.none { it.id == def.id } }
+                    val stockDefault = defaults.first { it.id == BuiltInIds.STOCK }
+                    val withStock = valid.map { profile ->
+                        if (profile.id == BuiltInIds.STOCK && profile != stockDefault) {
+                            migrated = true
+                            stockDefault
+                        } else {
+                            profile
+                        }
+                    }
+                    withStock + defaults.filter { def -> withStock.none { it.id == def.id } }
                 }
             }
         }.getOrNull()
@@ -210,16 +226,26 @@ class ProfileRepositoryImpl(
     }
 
     /**
-     * Schema v1 -> v2: the built-in Gaming profile now evades the MediaTek
-     * POWERHAL GPU ceiling so fixed GPU OPPs are not capped to 754 MHz in games.
+     * Schema migrations:
+     *  - v1 -> v2: built-in Gaming evades the POWERHAL GPU ceiling.
+     *  - v2 -> v3: built-in Performance/Gaming evade the POWERHAL CPU ceiling;
+     *    legacy force120 flag becomes forceRefreshRateHz = 120.
      */
-    private fun migrateLegacyProfiles(profiles: List<ProfileDto>): List<ProfileDto> =
+    private fun migrateLegacyProfiles(profiles: List<ProfileDto>, version: Int): List<ProfileDto> =
         profiles.map { dto ->
-            if (dto.builtIn && dto.id == BuiltInIds.GAMING) {
-                dto.copy(bypassPowerHalGpuLimit = true)
-            } else {
-                dto
+            var out = dto
+            if (version < 2 && out.builtIn && out.id == BuiltInIds.GAMING) {
+                out = out.copy(bypassPowerHalGpuLimit = true)
             }
+            if (version < 3) {
+                if (out.forceRefreshRateHz == 0 && out.force120) {
+                    out = out.copy(forceRefreshRateHz = 120)
+                }
+                if (out.builtIn && (out.id == BuiltInIds.PERFORMANCE || out.id == BuiltInIds.GAMING)) {
+                    out = out.copy(bypassPowerHalCpuLimit = true)
+                }
+            }
+            out
         }
 
     private fun persistLocked(profiles: List<Profile>): Boolean = runCatching {

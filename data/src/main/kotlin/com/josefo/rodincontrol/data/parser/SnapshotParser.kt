@@ -3,8 +3,8 @@ package com.josefo.rodincontrol.data.parser
 import com.josefo.rodincontrol.core.model.BatteryInfo
 import com.josefo.rodincontrol.core.model.CpuPolicyState
 import com.josefo.rodincontrol.core.model.DeviceSnapshot
-import com.josefo.rodincontrol.core.model.Force120Info
 import com.josefo.rodincontrol.core.model.GpuState
+import com.josefo.rodincontrol.core.model.RefreshRateInfo
 import com.josefo.rodincontrol.core.model.ServiceState
 import com.josefo.rodincontrol.core.model.ThermalGuardInfo
 import com.josefo.rodincontrol.core.model.ThermalReport
@@ -114,10 +114,12 @@ class SnapshotParser {
                 limitC = kv["guard.limit"]?.toIntOrNull() ?: 72,
                 lastTriggeredAtEpochMs = kv["guard.last"]?.toLongOrNull()?.takeIf { it > 0 }?.times(1000L),
             ),
-            force120 = Force120Info(
-                active = kv["f120.active"] == "1",
-                currentHz = kv["f120.hz"]?.toFloatOrNull(),
+            refreshRate = RefreshRateInfo(
+                active = (kv["refresh.active"] ?: kv["f120.active"]) == "1",
+                currentHz = (kv["refresh.hz"] ?: kv["f120.hz"])?.toFloatOrNull(),
+                targetHz = kv["refresh.target"]?.toIntOrNull(),
             ),
+            powerHalCpuBypassActive = kv["cpu.powerhal_bypass"] == "1",
         )
     }
 

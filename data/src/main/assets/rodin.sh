@@ -23,6 +23,7 @@ GPU_F=/proc/gpufreqv2/fix_target_opp_index
 GPU_P=/proc/gpufreqv2/gpufreq_status
 GPU_LIMIT_TABLE=/proc/gpufreqv2/limit_table
 GPU_UTIL=/sys/kernel/ged/hal/gpu_utilization
+CPU_POWERHAL_FREQ=/proc/powerhal_cpu_ctrl/perfserv_freq
 
 BATT_STATUS=/sys/class/power_supply/battery/status
 BATT_CAP=/sys/class/power_supply/battery/capacity
@@ -39,12 +40,19 @@ GUARD_LAST=$STATE_DIR/guard.last
 GUARD_LIMIT_FILE=$STATE_DIR/guard.limit
 GUARD_POLL=3
 
-F120_PID=$STATE_DIR/force120.pid
-F120_LOG=$STATE_DIR/force120.log
-F120_HZ=$STATE_DIR/force120.hz
-F120_W=1220
-F120_H=2712
-F120_R=120
+CPU_BYPASS_PID=$STATE_DIR/cpu_bypass.pid
+CPU_BYPASS_LOG=$STATE_DIR/cpu_bypass.log
+CPU_BYPASS_LAST=$STATE_DIR/cpu_bypass.last
+CPU_BYPASS_PKG=$STATE_DIR/cpu_bypass.pkg
+
+REFRESH_PID=$STATE_DIR/refresh.pid
+REFRESH_LOG=$STATE_DIR/refresh.log
+REFRESH_HZ=$STATE_DIR/refresh.hz
+REFRESH_TARGET=$STATE_DIR/refresh.target
+REFRESH_W=1220
+REFRESH_H=2712
+LEGACY_F120_PID=$STATE_DIR/force120.pid
+LEGACY_F120_HZ=$STATE_DIR/force120.hz
 
 isnum() { case "${1:-}" in ''|*[!0-9]*) return 1;; *) return 0;; esac; }
 negisnum() { case "${1:-}" in ''|-) return 1;; -*) case "${1#-}" in *[!0-9]*) return 1;; esac;; *[!0-9]*) return 1;; esac; return 0; }
@@ -220,6 +228,144 @@ powerhal_restore() {
   fi
 }
 
+# -------------------------------------------------------- POWERHAL CPU limiter
+# Hardware per-app profiles in power_app_cfg.xml also cap CPU clusters via
+# PERF_RES_CPUFREQ_MAX_CLUSTER_* (e.g. Genshin Impact 1500/2600/2600 MHz).
+# The MTK kernel module exposes those user limits at
+# /proc/powerhal_cpu_ctrl/perfserv_freq. Its write format is a single
+# "<cpuIndex> <minKHz> <maxKHz>" triple per cluster (0=little, 4=medium, 7=big);
+# flat min/max lists are silently ignored by the driver. POWERHAL re-applies its
+# caps periodically while a game is foreground, so a small daemon keeps them at
+# the hardware maxima. The user's own scaling_min/max_freq limits still apply.
+cpu_powerhal_available() { [ -r "$CPU_POWERHAL_FREQ" ] && [ -w "$CPU_POWERHAL_FREQ" ]; }
+
+foreground_package() {
+  dumpsys activity activities 2>/dev/null | sed -n 's/.*topResumedActivity=.* u[0-9][0-9]* \([^ /)]*\).*/\1/p' | head -1
+}
+
+cpu_powerhal_write() { # cpuIndex minKHz maxKHz
+  case "${1:-}" in 0|4|7) : ;; *) return 1;; esac
+  printf '%s %s %s' "$1" "$2" "$3" > "$CPU_POWERHAL_FREQ" 2>/dev/null || return 1
+  return 0
+}
+
+cpu_powerhal_sync_once() {
+  [ -r "$CPU_POWERHAL_FREQ" ] || return 0
+  _cur=$(awk '{print $1, $2, $9, $10, $15, $16}' "$CPU_POWERHAL_FREQ" 2>/dev/null)
+  [ -n "$_cur" ] || return 0
+  # shellcheck disable=SC2086
+  set -- $_cur
+  [ $# -ge 6 ] || return 0
+  _cm0=$1; _cx0=$2; _cm4=$3; _cx4=$4; _cm7=$5; _cx7=$6
+  _lo0=$(hwmin 0); _hi0=$(hwmax 0)
+  _lo4=$(hwmin 4); _hi4=$(hwmax 4)
+  _lo7=$(hwmin 7); _hi7=$(hwmax 7)
+  isnum "$_lo0" || _lo0=0; isnum "$_hi0" || _hi0=0
+  isnum "$_lo4" || _lo4=0; isnum "$_hi4" || _hi4=0
+  isnum "$_lo7" || _lo7=0; isnum "$_hi7" || _hi7=0
+  # Remember the lowest cap seen per cluster while bypass is active so a
+  # temporary partial re-apply by POWERHAL does not lose the full app profile.
+  _sm0=$_lo0; _sx0=$_hi0; _sm4=$_lo4; _sx4=$_hi4; _sm7=$_lo7; _sx7=$_hi7
+  if [ -s "$CPU_BYPASS_LAST" ]; then
+    while read -r _i _mn _mx; do
+      case "${_i:-}" in
+        0) isnum "$_mx" && _sx0=$_mx; isnum "$_mn" && _sm0=$_mn;;
+        4) isnum "$_mx" && _sx4=$_mx; isnum "$_mn" && _sm4=$_mn;;
+        7) isnum "$_mx" && _sx7=$_mx; isnum "$_mn" && _sm7=$_mn;;
+      esac
+    done < "$CPU_BYPASS_LAST"
+  fi
+  _capped=0
+  if isnum "$_cx0" && [ "$_hi0" -gt 0 ] && [ "$_cx0" -lt "$_hi0" ]; then
+    _capped=1
+    [ "$_cx0" -lt "$_sx0" ] && { _sx0=$_cx0; _sm0=$_cm0; }
+  fi
+  if isnum "$_cx4" && [ "$_hi4" -gt 0 ] && [ "$_cx4" -lt "$_hi4" ]; then
+    _capped=1
+    [ "$_cx4" -lt "$_sx4" ] && { _sx4=$_cx4; _sm4=$_cm4; }
+  fi
+  if isnum "$_cx7" && [ "$_hi7" -gt 0 ] && [ "$_cx7" -lt "$_hi7" ]; then
+    _capped=1
+    [ "$_cx7" -lt "$_sx7" ] && { _sx7=$_cx7; _sm7=$_cm7; }
+  fi
+  if [ "$_capped" = "1" ]; then
+    printf '0 %s %s\n4 %s %s\n7 %s %s\n' "$_sm0" "$_sx0" "$_sm4" "$_sx4" "$_sm7" "$_sx7" \
+      > "$CPU_BYPASS_LAST.tmp" 2>/dev/null
+    mv "$CPU_BYPASS_LAST.tmp" "$CPU_BYPASS_LAST" 2>/dev/null
+    _fg=$(foreground_package)
+    [ -n "$_fg" ] && echo "$_fg" > "$CPU_BYPASS_PKG" 2>/dev/null
+    [ "$_hi0" -gt 0 ] && cpu_powerhal_write 0 "${_cm0:-$_lo0}" "$_hi0"
+    [ "$_hi4" -gt 0 ] && cpu_powerhal_write 4 "${_cm4:-$_lo4}" "$_hi4"
+    [ "$_hi7" -gt 0 ] && cpu_powerhal_write 7 "${_cm7:-$_lo7}" "$_hi7"
+  fi
+}
+
+cpu_bypass_daemon() {
+  ensure_root
+  ensure_state_dir
+  trap 'if [ "$(cat "$CPU_BYPASS_PID" 2>/dev/null)" = "$$" ]; then rm -f "$CPU_BYPASS_PID"; fi' EXIT
+  trap 'exit 0' INT TERM
+  echo $$ > "$CPU_BYPASS_PID"
+  log_msg "$CPU_BYPASS_LOG" "=== POWERHAL CPU bypass INICIO (pid $$) ==="
+  cpu_powerhal_sync_once
+  while [ -f "$CPU_BYPASS_PID" ] && [ "$(cat "$CPU_BYPASS_PID" 2>/dev/null)" = "$$" ]; do
+    cpu_powerhal_sync_once
+    sleep 0.5
+  done
+  log_msg "$CPU_BYPASS_LOG" "=== POWERHAL CPU bypass FIN (pid $$) ==="
+}
+
+cpu_bypass_start() {
+  if daemon_alive "$CPU_BYPASS_PID" __cpubypass >/dev/null; then
+    return 0
+  fi
+  rm -f "$CPU_BYPASS_PID"
+  spawn_daemon "$CPU_BYPASS_LOG" __cpubypass
+  wait_pidfile "$CPU_BYPASS_PID" __cpubypass
+  if [ $? -ne 0 ]; then
+    echo "error=powerhal_cpu_start_failed"
+    return 1
+  fi
+  return 0
+}
+
+powerhal_cpu_bypass_enable() {
+  cpu_powerhal_available || fail powerhal_cpu_unavailable
+  ensure_state_dir
+  cpu_powerhal_sync_once
+  cpu_bypass_start || return 1
+  return 0
+}
+
+powerhal_cpu_restore() {
+  stop_pidfile_daemon "$CPU_BYPASS_PID" __cpubypass
+  if [ -w "$CPU_POWERHAL_FREQ" ]; then
+    _cur_fg=$(foreground_package)
+    _saved_fg=$(cat "$CPU_BYPASS_PKG" 2>/dev/null)
+    # Re-apply factory app caps only if the same foreground app was being capped;
+    # otherwise return to the idle hardware maxima.
+    if [ -s "$CPU_BYPASS_LAST" ] && [ -n "$_cur_fg" ] && [ "$_cur_fg" = "$_saved_fg" ]; then
+      while read -r _idx _mn _mx; do
+        [ -n "${_idx:-}" ] && cpu_powerhal_write "$_idx" "$_mn" "$_mx" || true
+      done < "$CPU_BYPASS_LAST"
+    else
+      for _p in $POL; do
+        _mn=$(hwmin "$_p"); _mx=$(hwmax "$_p")
+        [ -n "$_mn" ] && [ -n "$_mx" ] && cpu_powerhal_write "$_p" "$_mn" "$_mx" || true
+      done
+    fi
+  fi
+  rm -f "$CPU_BYPASS_LAST" "$CPU_BYPASS_LAST.tmp" "$CPU_BYPASS_PKG" "$STATE_DIR/cpu_bypass.ts" 2>/dev/null
+}
+
+powerhal_cpu_apply() { # 1|0
+  if [ "${1:-0}" = "1" ]; then
+    powerhal_cpu_bypass_enable
+  else
+    powerhal_cpu_restore
+  fi
+}
+
 apply_gpu_opp() { # idx
   _idx=$(( $1 + 0 ))
   [ "$_idx" -ge 0 ] && [ "$_idx" -le 40 ] || fail invalid_opp_index
@@ -370,6 +516,9 @@ to_c() { # milliC -> integer C, -1 if absent
 apply_stock_all() {
   cpu_stock
   reset_gpu_nodes
+  powerhal_restore
+  powerhal_cpu_restore
+  refresh_stop
   thermal_start
 }
 
@@ -460,107 +609,141 @@ guard_apply() { # on limit
   fi
 }
 
-# ---------------------------------------------------------------- Force 120 Hz
-f120_setting() { # namespace key value
+# ---------------------------------------------------------------- Refresh rate
+# HyperOS refreshes dynamically (panel supports 30/60/90/120 Hz). A watchdog
+# pins the chosen rate through display mode + settings and re-applies if the
+# system drifts. Stopping clears the user-preferred mode and our settings
+# overrides so the system returns to automatic refresh.
+refresh_setting() { # namespace key value
   _cur=$(settings get "$1" "$2" 2>/dev/null)
   if [ "$_cur" != "$3" ]; then
-    settings put "$1" "$2" "$3" >/dev/null 2>&1 && log_msg "$F120_LOG" "settings $1/$2: $_cur -> $3"
+    settings put "$1" "$2" "$3" >/dev/null 2>&1 && log_msg "$REFRESH_LOG" "settings $1/$2: $_cur -> $3"
   fi
 }
-f120_resetprop() { # key value
+refresh_resetprop() { # key value
   if [ -x /data/adb/ksu/bin/resetprop ]; then
     /data/adb/ksu/bin/resetprop "$1" "$2" 2>/dev/null
   elif command -v resetprop >/dev/null 2>&1; then
     resetprop "$1" "$2" 2>/dev/null
   fi
 }
-f120_apply_props() {
-  f120_resetprop persist.sys.smartpower.display_camera_fps_enable false
-  f120_resetprop ro.vendor.fps.switch.thermal false
-  f120_resetprop ro.vendor.display.video_or_camera_fps.support false
+refresh_apply_props() {
+  refresh_resetprop persist.sys.smartpower.display_camera_fps_enable false
+  refresh_resetprop ro.vendor.fps.switch.thermal false
+  refresh_resetprop ro.vendor.display.video_or_camera_fps.support false
 }
-f120_apply_settings() {
-  f120_setting system thermal_limit_refresh_rate "$F120_R"
-  f120_setting system min_refresh_rate "$F120_R"
-  f120_setting system peak_refresh_rate "$F120_R"
-  f120_setting secure user_refresh_rate "$F120_R"
-  f120_setting secure miui_refresh_rate "$F120_R"
-  f120_setting secure support_highfps 1
-  f120_setting system is_smart_fps 0
+refresh_apply_settings() { # hz
+  _hz=$1
+  refresh_setting system thermal_limit_refresh_rate "$_hz"
+  refresh_setting system min_refresh_rate "$_hz"
+  refresh_setting system peak_refresh_rate "$_hz"
+  refresh_setting secure user_refresh_rate "$_hz"
+  refresh_setting secure miui_refresh_rate "$_hz"
+  refresh_setting secure support_highfps 1
+  refresh_setting system is_smart_fps 0
 }
-f120_apply_display() {
-  cmd display set-user-preferred-display-mode "$F120_W" "$F120_H" "$F120_R" >/dev/null 2>&1
+refresh_apply_display() { # hz
+  _hz=$1
+  _w=$REFRESH_W
+  _h=$REFRESH_H
+  _dims=$(dumpsys SurfaceFlinger 2>/dev/null | grep -m1 'activeMode=' | sed -n 's/.*resolution=\([0-9][0-9]*\)x\([0-9][0-9]*\).*/\1 \2/p')
+  if [ -n "$_dims" ]; then
+    set -- $_dims
+    [ -n "${1:-}" ] && [ -n "${2:-}" ] && { _w=$1; _h=$2; }
+  fi
+  cmd display set-user-preferred-display-mode "$_w" "$_h" "$_hz" >/dev/null 2>&1
   cmd display set-match-content-frame-rate-pref 0 >/dev/null 2>&1
 }
-f120_current_hz() {
+refresh_current_hz() {
   dumpsys SurfaceFlinger 2>/dev/null | grep -m1 'activeMode=' | sed -n 's/.*vsyncRate=\([0-9.]*\).*/\1/p'
 }
-f120_refresh_hz_file() {
-  _hz=$(f120_current_hz)
-  [ -n "$_hz" ] && echo "$_hz" > "$F120_HZ" 2>/dev/null
+refresh_store_hz() {
+  _hz=$(refresh_current_hz)
+  [ -n "$_hz" ] && echo "$_hz" > "$REFRESH_HZ" 2>/dev/null
+}
+refresh_hz_matches() { # target current
+  awk -v t="$1" -v c="${2:-}" 'BEGIN { if (c == "") exit 1; d = t - c; if (d < 0) d = -d; exit !(d <= 1.5) }'
+}
+refresh_legacy_stop() {
+  stop_pidfile_daemon "$LEGACY_F120_PID" __force120
+  rm -f "$LEGACY_F120_HZ" 2>/dev/null
 }
 
-force120_daemon() {
+refresh_daemon() { # hz
   ensure_root
   ensure_state_dir
-  trap 'if [ "$(cat "$F120_PID" 2>/dev/null)" = "$$" ]; then rm -f "$F120_PID"; fi' EXIT
+  _target=${1:-120}
+  case "$_target" in 30|60|90|120) : ;; *) _target=120;; esac
+  trap 'if [ "$(cat "$REFRESH_PID" 2>/dev/null)" = "$$" ]; then rm -f "$REFRESH_PID"; fi' EXIT
   trap 'exit 0' INT TERM
-  echo $$ > "$F120_PID"
-  log_msg "$F120_LOG" "=== force120 INICIO (pid $$) ==="
-  f120_apply_props
-  f120_apply_settings
-  f120_apply_display
-  f120_refresh_hz_file
+  echo $$ > "$REFRESH_PID"
+  echo "$_target" > "$REFRESH_TARGET" 2>/dev/null
+  log_msg "$REFRESH_LOG" "=== refresh ${_target} Hz INICIO (pid $$) ==="
+  refresh_apply_props
+  refresh_apply_settings "$_target"
+  refresh_apply_display "$_target"
+  refresh_store_hz
   _i=0
-  while [ -f "$F120_PID" ] && [ "$(cat "$F120_PID" 2>/dev/null)" = "$$" ]; do
-    f120_setting system thermal_limit_refresh_rate "$F120_R"
-    f120_setting system min_refresh_rate "$F120_R"
-    f120_setting system peak_refresh_rate "$F120_R"
-    f120_setting secure user_refresh_rate "$F120_R"
-    f120_setting secure miui_refresh_rate "$F120_R"
+  while [ -f "$REFRESH_PID" ] && [ "$(cat "$REFRESH_PID" 2>/dev/null)" = "$$" ]; do
+    _tf=$(cat "$REFRESH_TARGET" 2>/dev/null)
+    [ "$_tf" = "$_target" ] || break
+    refresh_setting system thermal_limit_refresh_rate "$_target"
+    refresh_setting system min_refresh_rate "$_target"
+    refresh_setting system peak_refresh_rate "$_target"
+    refresh_setting secure user_refresh_rate "$_target"
+    refresh_setting secure miui_refresh_rate "$_target"
     _i=$((_i + 1))
     if [ $((_i % 10)) -eq 0 ]; then
-      _hz=$(f120_current_hz)
-      [ -n "$_hz" ] && echo "$_hz" > "$F120_HZ" 2>/dev/null
-      case "$_hz" in
-        120*|12[0-9]*) : ;;
-        *)
-          f120_apply_display
-          log_msg "$F120_LOG" "SF en ${_hz:-?} Hz -> re-forzado 120 Hz"
-          ;;
-      esac
+      _hz=$(refresh_current_hz)
+      [ -n "$_hz" ] && echo "$_hz" > "$REFRESH_HZ" 2>/dev/null
+      if ! refresh_hz_matches "$_target" "${_hz:-}"; then
+        refresh_apply_display "$_target"
+        log_msg "$REFRESH_LOG" "SF en ${_hz:-?} Hz -> re-forzado ${_target} Hz"
+      fi
     fi
     sleep 2
   done
-  log_msg "$F120_LOG" "=== force120 FIN (pid $$) ==="
+  log_msg "$REFRESH_LOG" "=== refresh FIN (pid $$) ==="
 }
 
-force120_start() {
-  if daemon_alive "$F120_PID" __force120 >/dev/null; then
-    return 0
+refresh_start() { # hz
+  _hz=${1:-}
+  case "$_hz" in 30|60|90|120) : ;; *) echo "error=invalid_refresh_rate"; return 1;; esac
+  ensure_state_dir
+  refresh_legacy_stop
+  if daemon_alive "$REFRESH_PID" __refresh >/dev/null; then
+    _cur_target=$(cat "$REFRESH_TARGET" 2>/dev/null)
+    if [ "$_cur_target" = "$_hz" ]; then
+      return 0
+    fi
+    stop_pidfile_daemon "$REFRESH_PID" __refresh
   fi
-  rm -f "$F120_PID"
-  spawn_daemon "$F120_LOG" __force120
-  wait_pidfile "$F120_PID" __force120
+  rm -f "$REFRESH_PID"
+  echo "$_hz" > "$REFRESH_TARGET" 2>/dev/null
+  # Apply immediately so the UI reflects the change without waiting for a poll.
+  refresh_apply_props
+  refresh_apply_settings "$_hz"
+  refresh_apply_display "$_hz"
+  spawn_daemon "$REFRESH_LOG" __refresh "$_hz"
+  wait_pidfile "$REFRESH_PID" __refresh
   if [ $? -ne 0 ]; then
-    echo "error=force120_start_failed"
+    echo "error=refresh_start_failed"
     return 1
   fi
   return 0
 }
 
-force120_stop() {
-  stop_pidfile_daemon "$F120_PID" __force120
-  rm -f "$F120_HZ" 2>/dev/null
+refresh_stop() {
+  stop_pidfile_daemon "$REFRESH_PID" __refresh
+  refresh_legacy_stop
+  rm -f "$REFRESH_HZ" "$REFRESH_TARGET" 2>/dev/null
+  cmd display clear-user-preferred-display-mode >/dev/null 2>&1
+  settings delete system thermal_limit_refresh_rate >/dev/null 2>&1
+  settings delete system min_refresh_rate >/dev/null 2>&1
+  settings delete system peak_refresh_rate >/dev/null 2>&1
+  settings delete secure user_refresh_rate >/dev/null 2>&1
+  settings delete secure miui_refresh_rate >/dev/null 2>&1
   return 0
-}
-
-force120_apply() { # 1|0
-  if [ "$1" = "1" ]; then
-    force120_start
-  else
-    force120_stop
-  fi
 }
 
 # ---------------------------------------------------------------- Snapshot
@@ -620,6 +803,7 @@ print_snapshot() {
     1) echo "gpu.powerhal=1";;
     *) echo "gpu.powerhal=-1";;
   esac
+  pid_file_alive "$CPU_BYPASS_PID" && echo "cpu.powerhal_bypass=1" || echo "cpu.powerhal_bypass=0"
   echo "gpu.cool=$(cat "$GPU_C" 2>/dev/null || echo -1)"
   _gmax=$(cat "$GPU_D/max_freq" 2>/dev/null || echo 0); isnum "$_gmax" || _gmax=0
   _gmin=$(cat "$GPU_D/min_freq" 2>/dev/null || echo 0); isnum "$_gmin" || _gmin=0
@@ -646,8 +830,9 @@ print_snapshot() {
   pid_file_alive "$GUARD_PID" && echo "guard.active=1" || echo "guard.active=0"
   echo "guard.limit=$(cat "$GUARD_LIMIT_FILE" 2>/dev/null || echo 72)"
   echo "guard.last=$(cat "$GUARD_LAST" 2>/dev/null)"
-  pid_file_alive "$F120_PID" && echo "f120.active=1" || echo "f120.active=0"
-  echo "f120.hz=$(cat "$F120_HZ" 2>/dev/null)"
+  pid_file_alive "$REFRESH_PID" && echo "refresh.active=1" || echo "refresh.active=0"
+  echo "refresh.hz=$(cat "$REFRESH_HZ" 2>/dev/null)"
+  echo "refresh.target=$(cat "$REFRESH_TARGET" 2>/dev/null)"
 
   read_temps
   echo "temp.gpu=$(to_c "$T_GPU")"
@@ -670,11 +855,12 @@ print_opps() {
 
 # ---------------------------------------------------------------- Commands
 cmd_profile_apply() {
-  # gov min0 max0 min4 max4 min7 max7 gpuMode oppIdx thermal releaseQos watch force120 guardOn guardLimit powerhalBypass
+  # gov min0 max0 min4 max4 min7 max7 gpuMode oppIdx thermal releaseQos watch refreshHz guardOn guardLimit powerhalGpuBypass powerhalCpuBypass
   [ $# -ge 16 ] || fail invalid_args
   _gov=$1; _m0=$2; _x0=$3; _m4=$4; _x4=$5; _m7=$6; _x7=$7
   _gpu_mode=$8; _opp=$9; _thermal=${10}; _release=${11}
-  _watch=${12}; _f120=${13}; _gon=${14}; _glimit=${15}; _pbypass=${16}
+  _watch=${12}; _refresh=${13}; _gon=${14}; _glimit=${15}
+  _pbypass=${16}; _cpubypass=${17:-0}
 
   gov_available "$_gov" || fail invalid_governor
   case "$_gpu_mode" in
@@ -688,15 +874,26 @@ cmd_profile_apply() {
     *) fail invalid_gpu_mode;;
   esac
   [ -r "$GPU_F" ] || fail gpu_not_writable
+  case "$_refresh" in
+    0) : ;;
+    1) _refresh=120 ;;
+    30|60|90|120) : ;;
+    *) fail invalid_refresh_rate ;;
+  esac
   case "$_pbypass" in 0|1) : ;; *) _pbypass=0;; esac
   if [ "$_pbypass" = "1" ]; then
     [ -w "$GPU_LIMIT_TABLE" ] || fail powerhal_unavailable
+  fi
+  case "$_cpubypass" in 0|1) : ;; *) _cpubypass=0;; esac
+  if [ "$_cpubypass" = "1" ]; then
+    cpu_powerhal_available || fail powerhal_cpu_unavailable
   fi
 
   ensure_state_dir
   stop_watch
   stop_guard_daemon
 
+  powerhal_cpu_apply "$_cpubypass" || exit 1
   cpu_apply "$_gov" "$_m0" "$_x0" "$_m4" "$_x4" "$_m7" "$_x7" "$_release"
 
   if [ "$_gpu_mode" = "opp" ]; then
@@ -714,8 +911,14 @@ cmd_profile_apply() {
     powerhal_restore
   fi
   echo "powerhal_bypass=$_pbypass"
+  echo "powerhal_cpu_bypass=$_cpubypass"
 
-  force120_apply "$_f120"
+  if [ "$_refresh" = "0" ]; then
+    refresh_stop
+  else
+    refresh_start "$_refresh" || exit 1
+  fi
+  echo "refresh=$_refresh"
 
   if [ "$_thermal" = "stopped" ]; then
     thermal_stop
@@ -730,13 +933,19 @@ cmd_profile_apply() {
 }
 
 cmd_cpu_manual() {
-  # gov min0 max0 min4 max4 min7 max7 thermal releaseQos watch guardOn guardLimit
+  # gov min0 max0 min4 max4 min7 max7 thermal releaseQos watch guardOn guardLimit cpuPowerhalBypass
   [ $# -ge 12 ] || fail invalid_args
   _gov=$1; _m0=$2; _x0=$3; _m4=$4; _x4=$5; _m7=$6; _x7=$7
   _thermal=$8; _release=$9; _watch=${10}; _gon=${11}; _glimit=${12}
+  _cpubypass=${13:-0}
   gov_available "$_gov" || fail invalid_governor
+  case "$_cpubypass" in 0|1) : ;; *) _cpubypass=0;; esac
+  if [ "$_cpubypass" = "1" ]; then
+    cpu_powerhal_available || fail powerhal_cpu_unavailable
+  fi
   ensure_state_dir
   stop_watch
+  powerhal_cpu_apply "$_cpubypass" || exit 1
   cpu_apply "$_gov" "$_m0" "$_x0" "$_m4" "$_x4" "$_m7" "$_x7" "$_release"
   if [ "$_thermal" = "stopped" ]; then
     thermal_stop
@@ -747,6 +956,7 @@ cmd_cpu_manual() {
   if [ "$_watch" = "1" ]; then
     start_watch || exit 1
   fi
+  echo "powerhal_cpu_bypass=$_cpubypass"
   echo "mi_thermald=$(svc_state)"
   echo "applied=1"
 }
@@ -777,10 +987,11 @@ cmd_restore_all() {
   ensure_state_dir
   stop_watch
   stop_guard_daemon
-  force120_stop
+  refresh_stop
+  powerhal_cpu_restore
+  powerhal_restore
   cpu_stock
   reset_gpu_nodes
-  powerhal_restore
   thermal_start
   echo "gpu_stock=1"
   echo "mi_thermald=$(svc_state)"
@@ -804,13 +1015,48 @@ cmd_powerhal_bypass() {
   esac
 }
 
+cmd_powerhal_cpu_bypass() {
+  # 1/on  = keep CPU POWERHAL caps at hardware maxima for every app/game
+  # 0/off = stop daemon and restore the last per-app caps seen (factory state)
+  ensure_state_dir
+  case "${1:-}" in
+    1|on|bypass)
+      powerhal_cpu_bypass_enable || exit 1
+      echo "powerhal_cpu=1"
+      ;;
+    0|off|restore)
+      powerhal_cpu_restore
+      echo "powerhal_cpu=0"
+      ;;
+    *) fail invalid_args;;
+  esac
+}
+
+cmd_refresh_rate() {
+  ensure_state_dir
+  case "${1:-off}" in
+    off|0|stop)
+      refresh_stop
+      echo "refresh=0"
+      ;;
+    30|60|90|120)
+      refresh_start "$1" || exit 1
+      echo "refresh=$1"
+      ;;
+    *) fail invalid_refresh_rate;;
+  esac
+}
+
 cmd_force120() {
+  # Legacy alias kept for scripts from v1.0/v1.1.
   ensure_state_dir
   case "${1:-start}" in
-    start) force120_start || exit 1; echo "f120=1";;
-    stop) force120_stop; echo "f120=0";;
-    restart) force120_stop; force120_start || exit 1; echo "f120=1";;
-    status) pid_file_alive "$F120_PID" && echo "f120=1" || echo "f120=0"; echo "f120.hz=$(cat "$F120_HZ" 2>/dev/null)";;
+    start|restart) cmd_refresh_rate 120;;
+    stop) cmd_refresh_rate off;;
+    status)
+      pid_file_alive "$REFRESH_PID" && echo "f120=1" || echo "f120=0"
+      echo "refresh.hz=$(cat "$REFRESH_HZ" 2>/dev/null)"
+      ;;
     *) fail invalid_args;;
   esac
 }
@@ -839,14 +1085,16 @@ usage() {
 Uso: rodin.sh <comando>
   snapshot
   opps
-  profile-apply <gov> <min0> <max0> <min4> <max4> <min7> <max7> <gpuMode> <oppIdx> <thermal> <releaseQos> <watch> <force120> <guardOn> <guardLimit> <powerhalBypass>
-  cpu-manual <gov> <min0> <max0> <min4> <max4> <min7> <max7> <thermal> <releaseQos> <watch> <guardOn> <guardLimit>
+  profile-apply <gov> <min0> <max0> <min4> <max4> <min7> <max7> <gpuMode> <oppIdx> <thermal> <releaseQos> <watch> <refreshHz> <guardOn> <guardLimit> <powerhalGpuBypass> <powerhalCpuBypass>
+  cpu-manual <gov> <min0> <max0> <min4> <max4> <min7> <max7> <thermal> <releaseQos> <watch> <guardOn> <guardLimit> <powerhalCpuBypass>
   gpu-opp <idx> <guardOn> <guardLimit>
   gpu-stock
   restore-all
   watch-stop
   guard-set <0|1> <limitC>
   powerhal-bypass <0|1>
+  powerhal-cpu-bypass <0|1>
+  refresh-rate <30|60|90|120|off>
   force120 <start|stop|restart|status>
 EOF
 }
@@ -876,9 +1124,12 @@ case "$cmd" in
   watch-stop) cmd_watch_stop;;
   guard-set) cmd_guard_set "$@";;
   powerhal-bypass) cmd_powerhal_bypass "$@";;
+  powerhal-cpu-bypass) cmd_powerhal_cpu_bypass "$@";;
+  refresh-rate) cmd_refresh_rate "$@";;
   force120) cmd_force120 "$@";;
   __watch) watch_daemon;;
   __guard) guard_daemon "${1:-72}";;
-  __force120) force120_daemon;;
+  __cpubypass) cpu_bypass_daemon;;
+  __refresh) refresh_daemon "${1:-120}";;
   *) fail unknown_command;;
 esac

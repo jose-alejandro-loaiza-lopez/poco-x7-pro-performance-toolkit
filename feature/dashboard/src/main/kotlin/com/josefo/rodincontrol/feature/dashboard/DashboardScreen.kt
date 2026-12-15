@@ -64,6 +64,7 @@ import com.josefo.rodincontrol.core.designsystem.SectionHeader
 import com.josefo.rodincontrol.core.designsystem.StatusPill
 import com.josefo.rodincontrol.core.designsystem.userMessage
 import com.josefo.rodincontrol.core.model.AppSettings
+import com.josefo.rodincontrol.core.model.BuiltInIds
 import com.josefo.rodincontrol.core.model.CpuCluster
 import com.josefo.rodincontrol.core.model.CpuPolicyState
 import com.josefo.rodincontrol.core.model.DeviceSnapshot
@@ -346,7 +347,8 @@ private fun ActiveProfileCard(
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                state.profiles.forEach { profile ->
+                // Stock is already represented by the Restore stock button below.
+                state.profiles.filter { it.id != BuiltInIds.STOCK }.forEach { profile ->
                     ProfileChip(
                         profile = profile,
                         active = state.settings.lastAppliedProfileId == profile.id,
@@ -743,18 +745,19 @@ private fun SystemCard(snapshot: DeviceSnapshot, settings: AppSettings) {
         }
         SystemDivider()
 
-        StatusRow(stringResource(R.string.system_force120)) {
-            val hz = snapshot.force120.currentHz
+        StatusRow(stringResource(R.string.system_refresh)) {
+            val refresh = snapshot.refreshRate
             StatusPill(
-                text = if (snapshot.force120.active) {
+                text = if (refresh.active) {
+                    val target = refresh.targetHz ?: refresh.currentHz?.toInt()
                     stringResource(
-                        R.string.force120_active,
-                        hz?.let { formatHz(it) } ?: "120",
+                        R.string.refresh_active,
+                        target?.toString() ?: refresh.currentHz?.let { formatHz(it) } ?: "—",
                     )
                 } else {
-                    stringResource(R.string.force120_inactive)
+                    stringResource(R.string.refresh_inactive)
                 },
-                color = if (snapshot.force120.active) RodinPalette.Primary else RodinPalette.OnSurfaceMuted,
+                color = if (refresh.active) RodinPalette.Primary else RodinPalette.OnSurfaceMuted,
             )
         }
         SystemDivider()
@@ -767,6 +770,17 @@ private fun SystemCard(snapshot: DeviceSnapshot, settings: AppSettings) {
                     null -> stringResource(R.string.dashboard_powerhal_unknown)
                 },
                 color = if (powerHalEnabled == false) RodinPalette.Warning else RodinPalette.OnSurfaceMuted,
+            )
+        }
+        SystemDivider()
+        val powerHalCpuBypassed = snapshot.powerHalCpuBypassActive
+        StatusRow(stringResource(R.string.dashboard_powerhal_cpu_label)) {
+            StatusPill(
+                text = stringResource(
+                    if (powerHalCpuBypassed) R.string.dashboard_powerhal_bypassed
+                    else R.string.dashboard_powerhal_enabled,
+                ),
+                color = if (powerHalCpuBypassed) RodinPalette.Warning else RodinPalette.OnSurfaceMuted,
             )
         }
     }

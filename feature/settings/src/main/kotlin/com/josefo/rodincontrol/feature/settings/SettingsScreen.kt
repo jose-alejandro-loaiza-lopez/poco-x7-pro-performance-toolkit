@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -36,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -53,12 +55,14 @@ import com.josefo.rodincontrol.core.designsystem.SectionHeader
 import com.josefo.rodincontrol.core.designsystem.StatusPill
 import com.josefo.rodincontrol.core.designsystem.userMessage
 import com.josefo.rodincontrol.core.model.AppSettings
+import com.josefo.rodincontrol.core.model.RefreshRates
 import com.josefo.rodincontrol.core.model.ServiceState
 import com.josefo.rodincontrol.domain.usecase.ObserveSettingsUseCase
 import com.josefo.rodincontrol.domain.usecase.ObserveSnapshotUseCase
 import com.josefo.rodincontrol.domain.usecase.RestoreAllStockUseCase
-import com.josefo.rodincontrol.domain.usecase.SetForce120UseCase
 import com.josefo.rodincontrol.domain.usecase.SetPowerHalBypassUseCase
+import com.josefo.rodincontrol.domain.usecase.SetPowerHalCpuBypassUseCase
+import com.josefo.rodincontrol.domain.usecase.SetRefreshRateUseCase
 import com.josefo.rodincontrol.domain.usecase.StopChargeWatchUseCase
 import com.josefo.rodincontrol.domain.usecase.UpdateGuardSettingsUseCase
 import com.josefo.rodincontrol.domain.usecase.UpdateSettingsUseCase
@@ -73,8 +77,9 @@ fun SettingsRoute(
     observeSettings: ObserveSettingsUseCase,
     updateSettings: UpdateSettingsUseCase,
     updateGuardSettings: UpdateGuardSettingsUseCase,
-    setForce120: SetForce120UseCase,
+    setRefreshRate: SetRefreshRateUseCase,
     setPowerHalBypass: SetPowerHalBypassUseCase,
+    setPowerHalCpuBypass: SetPowerHalCpuBypassUseCase,
     stopChargeWatch: StopChargeWatchUseCase,
     restoreAllStock: RestoreAllStockUseCase,
     onBack: () -> Unit,
@@ -86,8 +91,9 @@ fun SettingsRoute(
             observeSettings = observeSettings,
             updateSettings = updateSettings,
             updateGuardSettings = updateGuardSettings,
-            setForce120 = setForce120,
+            setRefreshRate = setRefreshRate,
             setPowerHalBypass = setPowerHalBypass,
+            setPowerHalCpuBypass = setPowerHalCpuBypass,
             stopChargeWatch = stopChargeWatch,
             restoreAllStock = restoreAllStock,
         ),
@@ -95,6 +101,7 @@ fun SettingsRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     OnLifecycleStart(onStart = viewModel::startObserving, onStop = viewModel::stopObserving)
 
     LaunchedEffect(viewModel) {
@@ -104,10 +111,13 @@ fun SettingsRoute(
                     R.string.settings_error,
                     event.error.userMessage(context),
                 )
-                SettingsEvent.Force120Enabled -> context.getString(R.string.settings_force120_enabled_msg)
-                SettingsEvent.Force120Disabled -> context.getString(R.string.settings_force120_disabled_msg)
+                is SettingsEvent.RefreshRateChanged -> event.hz?.let { hz ->
+                    context.getString(R.string.settings_refresh_enabled_msg, hz)
+                } ?: context.getString(R.string.settings_refresh_disabled_msg)
                 SettingsEvent.PowerHalBypassed -> context.getString(R.string.settings_powerhal_bypassed_msg)
                 SettingsEvent.PowerHalRestored -> context.getString(R.string.settings_powerhal_restored_msg)
+                SettingsEvent.PowerHalCpuBypassed -> context.getString(R.string.settings_powerhal_cpu_bypassed_msg)
+                SettingsEvent.PowerHalCpuRestored -> context.getString(R.string.settings_powerhal_cpu_restored_msg)
                 SettingsEvent.GuardUpdated -> context.getString(R.string.settings_guard_updated)
                 SettingsEvent.WatchStopped -> context.getString(R.string.settings_watch_stopped_msg)
                 SettingsEvent.StockRestored -> context.getString(R.string.settings_stock_restored)
@@ -159,11 +169,10 @@ fun SettingsRoute(
                         }
                     }
                     item {
-                        Force120Card(
+                        RefreshRateCard(
                             state = state,
-                            enabled = rootOk && !state.force120Busy,
-                            onEnable = { viewModel.setForce120Enabled(true) },
-                            onDisable = { viewModel.setForce120Enabled(false) },
+                            enabled = rootOk && !state.refreshBusy,
+                            onSelect = viewModel::setRefreshRateHz,
                         )
                     }
                     item {
@@ -172,6 +181,13 @@ fun SettingsRoute(
                             enabled = rootOk && !state.powerHalBusy &&
                                 state.snapshot?.gpu?.powerHalLimitEnabled != null,
                             onToggle = viewModel::setPowerHalBypassEnabled,
+                        )
+                    }
+                    item {
+                        PowerHalCpuCard(
+                            state = state,
+                            enabled = rootOk && !state.powerHalCpuBusy,
+                            onToggle = viewModel::setPowerHalCpuBypassEnabled,
                         )
                     }
                     item {
@@ -201,6 +217,9 @@ fun SettingsRoute(
                         DeviceCard(
                             state = state,
                             onRestore = viewModel::onRestoreStockClick,
+                            onOpenRepository = {
+                                runCatching { uriHandler.openUri(REPOSITORY_URL) }
+                            },
                         )
                     }
                 }
@@ -234,50 +253,62 @@ fun SettingsRoute(
 }
 
 @Composable
-private fun Force120Card(
+private fun RefreshRateCard(
     state: SettingsUiState,
     enabled: Boolean,
-    onEnable: () -> Unit,
-    onDisable: () -> Unit,
+    onSelect: (Int?) -> Unit,
 ) {
-    val f120 = state.snapshot?.force120
-    val active = f120?.active == true
+    val refresh = state.snapshot?.refreshRate
+    val active = refresh?.active == true
+    val selected = if (active) {
+        refresh?.targetHz?.takeIf { RefreshRates.isValid(it) } ?: RefreshRates.OFF
+    } else {
+        RefreshRates.OFF
+    }
     GradientCard(accent = RodinPalette.Primary) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = stringResource(R.string.settings_force120_title),
+                text = stringResource(R.string.settings_refresh_title),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f),
             )
             StatusPill(
                 text = if (active) {
                     stringResource(
-                        R.string.settings_force120_active,
-                        f120?.currentHz?.let { formatHz(it) } ?: "120",
+                        R.string.settings_refresh_active,
+                        refresh?.targetHz?.toString()
+                            ?: refresh?.currentHz?.let { formatHz(it) }
+                            ?: "—",
                     )
                 } else {
-                    stringResource(R.string.settings_force120_inactive)
+                    stringResource(R.string.settings_refresh_inactive)
                 },
                 color = if (active) RodinPalette.Primary else RodinPalette.OnSurfaceMuted,
             )
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            text = stringResource(R.string.settings_force120_desc),
+            text = stringResource(R.string.settings_refresh_desc),
             style = MaterialTheme.typography.bodySmall,
             color = RodinPalette.OnSurfaceMuted,
         )
         Spacer(Modifier.height(12.dp))
-        RodinButton(
-            text = stringResource(
-                if (active) R.string.settings_force120_disable else R.string.settings_force120_enable,
-            ),
-            onClick = if (active) onDisable else onEnable,
-            modifier = Modifier.fillMaxWidth(),
-            enabled = enabled,
-            loading = state.force120Busy,
-            style = if (active) RodinButtonStyle.SECONDARY else RodinButtonStyle.PRIMARY,
+        val offLabel = stringResource(R.string.settings_refresh_off)
+        PillSelector(
+            options = RefreshRates.ALL,
+            selected = selected,
+            onSelect = { hz -> onSelect(hz.takeIf { it != RefreshRates.OFF }) },
+            label = { hz -> if (hz == RefreshRates.OFF) offLabel else hz.toString() },
+            enabled = enabled && !state.refreshBusy,
         )
+        refresh?.currentHz?.let { hz ->
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.settings_refresh_panel, formatHz(hz)),
+                style = MaterialTheme.typography.bodySmall,
+                color = RodinPalette.OnSurfaceMuted,
+            )
+        }
     }
 }
 
@@ -321,6 +352,50 @@ private fun PowerHalCard(
         Spacer(Modifier.height(10.dp))
         SettingsSwitchRow(
             title = stringResource(R.string.settings_powerhal_toggle),
+            checked = bypassed,
+            enabled = enabled,
+            onCheckedChange = onToggle,
+        )
+    }
+}
+
+@Composable
+private fun PowerHalCpuCard(
+    state: SettingsUiState,
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
+) {
+    val bypassed = state.snapshot?.powerHalCpuBypassActive == true
+    GradientCard(accent = RodinPalette.Warning) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.settings_powerhal_cpu_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            StatusPill(
+                text = stringResource(
+                    if (bypassed) R.string.settings_powerhal_bypassed else R.string.settings_powerhal_enabled,
+                ),
+                color = if (bypassed) RodinPalette.Warning else RodinPalette.OnSurfaceMuted,
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.settings_powerhal_cpu_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = RodinPalette.OnSurfaceMuted,
+        )
+        if (bypassed) {
+            Spacer(Modifier.height(10.dp))
+            InfoBanner(
+                text = stringResource(R.string.settings_powerhal_cpu_bypassed_info),
+                color = RodinPalette.Warning,
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_powerhal_cpu_toggle),
             checked = bypassed,
             enabled = enabled,
             onCheckedChange = onToggle,
@@ -523,6 +598,7 @@ private fun GeneralCard(
 private fun DeviceCard(
     state: SettingsUiState,
     onRestore: () -> Unit,
+    onOpenRepository: () -> Unit,
 ) {
     val snapshot = state.snapshot
     val rootOk = snapshot?.rootAvailable == true
@@ -561,6 +637,14 @@ private fun DeviceCard(
             color = RodinPalette.OnSurfaceMuted,
         )
         Spacer(Modifier.height(14.dp))
+        RodinButton(
+            text = stringResource(R.string.settings_repo_button),
+            onClick = onOpenRepository,
+            modifier = Modifier.fillMaxWidth(),
+            icon = Icons.Rounded.OpenInNew,
+            style = RodinButtonStyle.SECONDARY,
+        )
+        Spacer(Modifier.height(10.dp))
         RodinButton(
             text = stringResource(R.string.settings_restore_stock),
             onClick = onRestore,
@@ -640,3 +724,5 @@ private fun formatDateTime(epochMs: Long): String =
 
 private fun formatHz(hz: Float): String =
     if (hz % 1f == 0f) hz.toInt().toString() else String.format("%.1f", hz)
+
+private const val REPOSITORY_URL = "https://github.com/jose-alejandro-loaiza-lopez/rodin-control"

@@ -25,6 +25,15 @@ enum class ThermalMode {
 
 enum class GpuMode { STOCK, FIXED }
 
+/** Refresh rates the panel supports; 0 means automatic (off). */
+object RefreshRates {
+    const val OFF = 0
+    val OPTIONS = listOf(30, 60, 90, 120)
+    val ALL = listOf(OFF) + OPTIONS
+
+    fun isValid(hz: Int): Boolean = hz == OFF || hz in OPTIONS
+}
+
 data class CpuProfileConfig(
     val governor: String,
     val little: FreqRange = FreqRange.AUTO,
@@ -48,13 +57,21 @@ data class Profile(
     val cpu: CpuProfileConfig,
     val gpu: GpuProfileConfig = GpuProfileConfig(),
     val chargerWatch: Boolean = false,
-    val force120: Boolean = false,
+    /** Forced display refresh rate (30/60/90/120 Hz); 0 = automatic (not forced). */
+    val forceRefreshRateHz: Int = RefreshRates.OFF,
     /**
      * Disables the MediaTek POWERHAL GPU ceiling (limiter id 12) for every app/game
      * via `switch 12 0 1` on /proc/gpufreqv2/limit_table. Kernel/HAL thermal
      * limiters remain active. Restored automatically by stock profiles/restore.
      */
     val bypassPowerHalGpuLimit: Boolean = false,
+    /**
+     * Keeps the POWERHAL CPU user limits (/proc/powerhal_cpu_ctrl/perfserv_freq)
+     * at hardware maxima for every app/game, so per-app CPU caps from
+     * power_app_cfg.xml cannot clamp the CPU. The profile's own CPU ranges and
+     * thermal limits still apply. Restored automatically by stock profiles/restore.
+     */
+    val bypassPowerHalCpuLimit: Boolean = false,
 ) {
     val isHighRisk: Boolean
         get() = gpu.mode == GpuMode.FIXED || cpu.thermalMode == ThermalMode.STOPPED
@@ -68,4 +85,5 @@ data class CpuManualConfig(
     val thermalMode: ThermalMode,
     val releaseCpuLimits: Boolean,
     val chargerWatch: Boolean,
+    val bypassPowerHalCpuLimit: Boolean = false,
 )

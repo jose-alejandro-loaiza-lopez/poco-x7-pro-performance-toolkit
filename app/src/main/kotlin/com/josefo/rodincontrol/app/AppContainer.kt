@@ -28,9 +28,10 @@ import com.josefo.rodincontrol.domain.usecase.ResetBuiltInsUseCase
 import com.josefo.rodincontrol.domain.usecase.RestoreAllStockUseCase
 import com.josefo.rodincontrol.domain.usecase.RestoreGpuStockUseCase
 import com.josefo.rodincontrol.domain.usecase.SaveProfileUseCase
-import com.josefo.rodincontrol.domain.usecase.SetForce120UseCase
 import com.josefo.rodincontrol.domain.usecase.SetGpuOppUseCase
 import com.josefo.rodincontrol.domain.usecase.SetPowerHalBypassUseCase
+import com.josefo.rodincontrol.domain.usecase.SetPowerHalCpuBypassUseCase
+import com.josefo.rodincontrol.domain.usecase.SetRefreshRateUseCase
 import com.josefo.rodincontrol.domain.usecase.StopChargeWatchUseCase
 import com.josefo.rodincontrol.domain.usecase.UpdateGuardSettingsUseCase
 import com.josefo.rodincontrol.domain.usecase.UpdateSettingsUseCase
@@ -62,9 +63,10 @@ class AppContainer(context: Context) {
     val setGpuOpp = SetGpuOppUseCase(controlRepository, settingsRepository)
     val restoreGpuStock = RestoreGpuStockUseCase(controlRepository, settingsRepository)
     val restoreAllStock = RestoreAllStockUseCase(controlRepository, settingsRepository)
-    val setForce120 = SetForce120UseCase(controlRepository)
+    val setRefreshRate = SetRefreshRateUseCase(controlRepository)
     val updateGuardSettings = UpdateGuardSettingsUseCase(settingsRepository, controlRepository)
     val setPowerHalBypass = SetPowerHalBypassUseCase(controlRepository)
+    val setPowerHalCpuBypass = SetPowerHalCpuBypassUseCase(controlRepository)
     val stopChargeWatch = StopChargeWatchUseCase(controlRepository)
     val updateSettings = UpdateSettingsUseCase(settingsRepository)
 

@@ -64,8 +64,10 @@ import com.josefo.rodincontrol.core.designsystem.RodinButton
 import com.josefo.rodincontrol.core.designsystem.RodinPalette
 import com.josefo.rodincontrol.core.designsystem.StatusPill
 import com.josefo.rodincontrol.core.designsystem.userMessage
+import com.josefo.rodincontrol.core.model.BuiltInIds
 import com.josefo.rodincontrol.core.model.GpuMode
 import com.josefo.rodincontrol.core.model.Profile
+import com.josefo.rodincontrol.core.model.RefreshRates
 import com.josefo.rodincontrol.core.model.ThermalMode
 import com.josefo.rodincontrol.domain.usecase.ApplyProfileUseCase
 import com.josefo.rodincontrol.domain.usecase.DeleteProfileUseCase
@@ -375,14 +377,23 @@ private fun ProfileCard(
             if (profile.chargerWatch) {
                 StatusPill(text = stringResource(R.string.profiles_badge_watch), color = RodinPalette.Secondary)
             }
-            if (profile.force120) {
-                StatusPill(text = stringResource(R.string.profiles_badge_120hz), color = RodinPalette.Tertiary)
+            if (RefreshRates.isValid(profile.forceRefreshRateHz) && profile.forceRefreshRateHz != RefreshRates.OFF) {
+                StatusPill(
+                    text = stringResource(R.string.profiles_badge_hz, profile.forceRefreshRateHz),
+                    color = RodinPalette.Tertiary,
+                )
             }
             if (profile.bypassPowerHalGpuLimit) {
-                StatusPill(text = stringResource(R.string.profiles_badge_powerhal), color = RodinPalette.Warning)
+                StatusPill(text = stringResource(R.string.profiles_badge_powerhal_gpu), color = RodinPalette.Warning)
+            }
+            if (profile.bypassPowerHalCpuLimit) {
+                StatusPill(text = stringResource(R.string.profiles_badge_powerhal_cpu), color = RodinPalette.Warning)
             }
             if (profile.isBuiltIn) {
                 StatusPill(text = stringResource(DsR.string.common_built_in), color = RodinPalette.OnSurfaceMuted)
+            }
+            if (profile.id == BuiltInIds.STOCK) {
+                StatusPill(text = stringResource(R.string.profiles_badge_locked), color = RodinPalette.OnSurfaceMuted)
             }
             if (profile.isHighRisk) {
                 StatusPill(text = stringResource(DsR.string.common_high_risk), color = RodinPalette.Warning)
@@ -397,12 +408,14 @@ private fun ProfileCard(
                 enabled = applyEnabled,
                 loading = applying,
             )
-            Spacer(Modifier.width(8.dp))
-            CardIconButton(
-                icon = Icons.Rounded.Edit,
-                description = stringResource(R.string.profiles_edit),
-                onClick = onEdit,
-            )
+            if (profile.id != BuiltInIds.STOCK) {
+                Spacer(Modifier.width(8.dp))
+                CardIconButton(
+                    icon = Icons.Rounded.Edit,
+                    description = stringResource(R.string.profiles_edit),
+                    onClick = onEdit,
+                )
+            }
             Spacer(Modifier.width(6.dp))
             CardIconButton(
                 icon = Icons.Rounded.ContentCopy,

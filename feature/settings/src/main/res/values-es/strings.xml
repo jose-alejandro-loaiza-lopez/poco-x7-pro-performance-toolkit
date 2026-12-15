@@ -6,14 +6,14 @@
     <string name="settings_loading">Cargando ajustes…</string>
     <string name="settings_error">Error: %1$s</string>
 
-    <string name="settings_force120_title">Forzar 120 Hz (force120)</string>
-    <string name="settings_force120_desc">Watchdog de HyperOS que mantiene la pantalla a 120 Hz mediante settings y props. Al detenerlo no se restaura la tasa de refresco: cámbiala en Ajustes del sistema o reinicia.</string>
-    <string name="settings_force120_active">Activo · %1$s Hz</string>
-    <string name="settings_force120_inactive">Inactivo</string>
-    <string name="settings_force120_enable">Activar 120 Hz</string>
-    <string name="settings_force120_disable">Detener watchdog</string>
-    <string name="settings_force120_enabled_msg">120 Hz forzados activados</string>
-    <string name="settings_force120_disabled_msg">Watchdog de 120 Hz detenido (la tasa de refresco no se restaura)</string>
+    <string name="settings_refresh_title">Tasa de refresco forzada</string>
+    <string name="settings_refresh_desc">Fija la pantalla a 30, 60, 90 o 120 Hz con un watchdog de HyperOS. Elige Off para dejar de forzar y volver al refresco automático.</string>
+    <string name="settings_refresh_active">Activo · %1$s Hz</string>
+    <string name="settings_refresh_inactive">Inactivo</string>
+    <string name="settings_refresh_off">Off</string>
+    <string name="settings_refresh_panel">Pantalla: %1$s Hz</string>
+    <string name="settings_refresh_enabled_msg">Tasa de refresco forzada a %1$d Hz</string>
+    <string name="settings_refresh_disabled_msg">Forzado de tasa de refresco detenido (modo automático)</string>
     <string name="settings_root_needed">Se necesita root para estos controles.</string>
     <string name="settings_powerhal_title">Límite POWERHAL de GPU (juegos)</string>
     <string name="settings_powerhal_desc">Los perfiles de energía por app de MediaTek/Xiaomi pueden recortar la GPU al abrir un juego (p. ej. Genshin Impact queda limitado a OPP 21 = 754 MHz por el limitador 12 de POWERHAL). Evadirlo desactiva el techo de GPU de POWERHAL para todas las apps/juegos, sin importar qué juego se abra. Los límites térmicos del kernel/HAL (THERMAL_AP, PEAK_POWER, etc.) siguen activos. Se restaura con perfil stock, GPU stock o restaurar fábrica.</string>
@@ -23,6 +23,12 @@
     <string name="settings_powerhal_bypassed">Evadido</string>
     <string name="settings_powerhal_bypassed_msg">Límite POWERHAL de GPU evadido</string>
     <string name="settings_powerhal_restored_msg">Límite POWERHAL de GPU restaurado</string>
+    <string name="settings_powerhal_cpu_title">Límite POWERHAL de CPU (juegos)</string>
+    <string name="settings_powerhal_cpu_desc">Los perfiles de energía por app también pueden recortar los clústeres de CPU al abrir un juego (p. ej. Genshin Impact a 1500/2600/2600 MHz). Evadirlo mantiene los límites de CPU de POWERHAL en los máximos de hardware para todas las apps/juegos, de modo que mandan los rangos de CPU elegidos en los perfiles y los límites térmicos del kernel. Se restaura con el perfil stock o restaurar fábrica.</string>
+    <string name="settings_powerhal_cpu_bypassed_info">Los límites de CPU de POWERHAL están desactivados para todas las apps. Tus rangos de CPU y la guardia térmica siguen aplicando; vigila las temperaturas con relojes altos.</string>
+    <string name="settings_powerhal_cpu_toggle">Evitar límite POWERHAL de CPU (todos los juegos)</string>
+    <string name="settings_powerhal_cpu_bypassed_msg">Límite POWERHAL de CPU evadido</string>
+    <string name="settings_powerhal_cpu_restored_msg">Límite POWERHAL de CPU restaurado</string>
 
     <string name="settings_guard_title">Guardia térmica</string>
     <string name="settings_guard_desc">Si la temperatura máxima del núcleo (GPU/CPU/SoC) alcanza el límite, se restaura stock automáticamente y se detiene el vigilante de carga.</string>
@@ -63,9 +69,10 @@
     <string name="settings_no">No</string>
     <string name="settings_device_mithermald">mi_thermald</string>
     <string name="settings_disclaimer">Todos los cambios son en runtime: se pierden al reiniciar y no modifican boot, AVB ni particiones del sistema. La guardia térmica y el vigilante de carga ayudan a mitigar riesgos, pero el uso es bajo tu responsabilidad.</string>
+    <string name="settings_repo_button">Abrir repositorio en GitHub</string>
     <string name="settings_restore_stock">Restaurar valores de fábrica</string>
     <string name="settings_restore_title">Restaurar valores de fábrica</string>
-    <string name="settings_restore_message">CPU, GPU y mi_thermald volverán a valores de fábrica, se reactivará el límite POWERHAL de GPU y se detendrán el vigilante de carga, la guardia térmica y force120. ¿Continuar?</string>
+    <string name="settings_restore_message">CPU, GPU y mi_thermald volverán a valores de fábrica, se reactivarán los límites POWERHAL de GPU y CPU, se quitará la tasa de refresco forzada y se detendrán el vigilante de carga y la guardia térmica. ¿Continuar?</string>
     <string name="settings_restore_confirm">Restaurar</string>
     <string name="settings_stock_restored">Valores de fábrica restaurados</string>
 </resources>

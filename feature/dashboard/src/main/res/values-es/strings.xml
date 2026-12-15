@@ -15,7 +15,7 @@
     <string name="dashboard_profiles_label">Perfiles rápidos</string>
     <string name="dashboard_restore_stock">Restaurar stock</string>
     <string name="dashboard_restore_title">Restaurar valores de fábrica</string>
-    <string name="dashboard_restore_message">Se restaurarán CPU, GPU y mi_thermald a valores de fábrica, se reactivará el límite POWERHAL de GPU y se detendrán el vigilante de carga, la guardia térmica y force120. ¿Continuar?</string>
+    <string name="dashboard_restore_message">Se restaurarán CPU, GPU y mi_thermald a valores de fábrica, se reactivarán los límites POWERHAL de GPU y CPU, se quitará la tasa de refresco forzada y se detendrán el vigilante de carga y la guardia térmica. ¿Continuar?</string>
     <string name="dashboard_restore_confirm">Restaurar</string>
     <string name="dashboard_cpu_title">CPU · Dimensity 8400-Ultra</string>
     <string name="cluster_little">Eficiencia</string>
@@ -59,9 +59,9 @@
     <string name="system_guard">Guardia térmica</string>
     <string name="guard_active">Activa · límite %1$d °C</string>
     <string name="guard_inactive">Inactiva</string>
-    <string name="system_force120">120 Hz forzados</string>
-    <string name="force120_active">Activo · %1$s Hz</string>
-    <string name="force120_inactive">Inactivo</string>
+    <string name="system_refresh">Tasa de refresco</string>
+    <string name="refresh_active">Activa · %1$s Hz</string>
+    <string name="refresh_inactive">Automática</string>
     <string name="dashboard_watch_hint">Cargador conectado: el vigilante aplicará stock y reactivará mi_thermald para recuperar la carga rápida.</string>
     <string name="dashboard_guard_banner">Temperatura cerca del límite: %1$d °C de %2$d °C</string>
     <string name="dashboard_watch_triggered">Cargador conectado: stock aplicado y mi_thermald reactivado</string>
@@ -77,9 +77,10 @@
     <string name="dashboard_batt_discharging">Descargando</string>
     <string name="dashboard_batt_full">Llena</string>
     <string name="dashboard_powerhal_label">Límite POWERHAL GPU</string>
+    <string name="dashboard_powerhal_cpu_label">Límite POWERHAL CPU</string>
     <string name="dashboard_powerhal_enabled">Activado</string>
     <string name="dashboard_powerhal_bypassed">Evadido</string>
-    <string name="dashboard_powerhal_unknown">—</string>
+    <string name="dashboard_powerhal_unknown">-</string>
     <string name="dashboard_batt_not_charging">Sin carga</string>
     <string name="dashboard_guard_ever_triggered">Último disparo de guardia: %1$s</string>
     <string name="dashboard_watch_ever_triggered">Último disparo del vigilante: %1$s</string>

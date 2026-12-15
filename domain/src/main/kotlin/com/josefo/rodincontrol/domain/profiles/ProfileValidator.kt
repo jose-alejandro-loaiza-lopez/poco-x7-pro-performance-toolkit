@@ -4,12 +4,14 @@ import com.josefo.rodincontrol.core.model.BuiltInIds
 import com.josefo.rodincontrol.core.model.FreqRange
 import com.josefo.rodincontrol.core.model.GpuMode
 import com.josefo.rodincontrol.core.model.Profile
+import com.josefo.rodincontrol.core.model.RefreshRates
 import com.josefo.rodincontrol.core.model.ThermalMode
 
 enum class ProfileIssue {
     EMPTY_NAME,
     EMPTY_GOVERNOR,
     INVALID_RANGE,
+    INVALID_REFRESH_RATE,
     MISSING_GPU_OPP,
     OPP_OUT_OF_RANGE,
     GPU_FIXED_REQUIRES_THERMAL_STOPPED,
@@ -24,6 +26,9 @@ object ProfileValidator {
         if (profile.cpu.governor.isBlank()) add(ProfileIssue.EMPTY_GOVERNOR)
         listOf(profile.cpu.little, profile.cpu.medium, profile.cpu.big).forEach { range ->
             if (!isRangeValid(range)) add(ProfileIssue.INVALID_RANGE)
+        }
+        if (!RefreshRates.isValid(profile.forceRefreshRateHz)) {
+            add(ProfileIssue.INVALID_REFRESH_RATE)
         }
         if (profile.gpu.mode == GpuMode.FIXED) {
             val opp = profile.gpu.oppIndex
