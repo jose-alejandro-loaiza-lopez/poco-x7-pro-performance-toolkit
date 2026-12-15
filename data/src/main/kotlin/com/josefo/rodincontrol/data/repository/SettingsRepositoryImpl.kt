@@ -6,6 +6,7 @@ import com.josefo.rodincontrol.core.common.AppResult
 import com.josefo.rodincontrol.core.common.DispatcherProvider
 import com.josefo.rodincontrol.core.common.ErrorCode
 import com.josefo.rodincontrol.core.model.AppSettings
+import com.josefo.rodincontrol.core.model.BuiltInIds
 import com.josefo.rodincontrol.data.mapper.SettingsDto
 import com.josefo.rodincontrol.data.mapper.toDomain
 import com.josefo.rodincontrol.data.mapper.toDto
@@ -26,6 +27,7 @@ class SettingsRepositoryImpl(
     private val dispatchers: DispatcherProvider,
 ) : SettingsRepository {
 
+    private val appContext = context.applicationContext
     private val json = Json {
         prettyPrint = true
         ignoreUnknownKeys = true
@@ -68,6 +70,7 @@ class SettingsRepositoryImpl(
 
     private fun ensureLoadedLocked() {
         if (loaded) return
+        val currentBootId = readBootId()
         val restored = runCatching {
             if (file.exists()) {
                 json.decodeFromString<SettingsDto>(file.readText()).toDomain()
@@ -75,10 +78,33 @@ class SettingsRepositoryImpl(
                 null
             }
         }.getOrNull()
-        _settings.value = restored ?: AppSettings()
+        val bootChanged = restored != null && currentBootId != null &&
+            restored.lastBootId != null && restored.lastBootId != currentBootId
+        val normalized = when {
+            restored == null -> AppSettings(lastBootId = currentBootId)
+            bootChanged -> restored.copy(
+                // Runtime CPU/GPU/thermal/refresh tweaks are gone after reboot.
+                lastAppliedProfileId = BuiltInIds.STOCK,
+                lastAppliedAtEpochMs = null,
+                lastBootId = currentBootId,
+            )
+            currentBootId != null && restored.lastBootId != currentBootId -> {
+                restored.copy(lastBootId = currentBootId)
+            }
+            else -> restored
+        }
+        _settings.value = normalized
         loaded = true
-        if (restored == null) persistLocked(_settings.value)
+        if (normalized != restored) {
+            persistLocked(normalized)
+        } else {
+            syncLanguagePref(normalized.language)
+        }
     }
+
+    private fun readBootId(): String? = runCatching {
+        File("/proc/sys/kernel/random/boot_id").readText().trim().ifBlank { null }
+    }.getOrNull()
 
     private fun persistLocked(settings: AppSettings): Boolean = runCatching {
         val payload = json.encodeToString(settings.toDto())
@@ -89,8 +115,22 @@ class SettingsRepositoryImpl(
             file.writeText(payload)
             tmp.delete()
         }
+        syncLanguagePref(settings.language)
         true
     }.getOrDefault(false)
+
+    /**
+     * Mirrors the chosen language into SharedPreferences so MainActivity can apply
+     * the locale synchronously in attachBaseContext before the first composition.
+     */
+    private fun syncLanguagePref(language: String) {
+        runCatching {
+            appContext.getSharedPreferences(AppSettings.PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putString(AppSettings.KEY_LANGUAGE, language)
+                .commit()
+        }
+    }
 
     companion object {
         private const val FILE_NAME = "settings.json"

@@ -14,13 +14,14 @@
     <string name="gpu_temp">Temp GPU</string>
     <string name="gpu_ceiling">PPM ceiling: OPP %1$d</string>
     <string name="gpu_ceiling_mismatch">El HAL térmico está recortando la GPU (ceiling OPP %1$d). No se pudo sostener el OPP pedido; baja el objetivo o vuelve a stock.</string>
-    <string name="gpu_ceiling_powerhal_hint">POWERHAL de MediaTek está recortando la GPU (ceiling OPP %1$d), algo típico al abrir juegos con perfil de energía por app (p. ej. Genshin Impact a 754 MHz). Activa «Evitar límite POWERHAL» para ignorarlo en cualquier juego.</string>
-    <string name="gpu_powerhal_title">Evitar límite POWERHAL de GPU (todos los juegos)</string>
-    <string name="gpu_powerhal_desc">Desactiva el techo de GPU de POWERHAL de MediaTek (limitador 12) para todas las apps/juegos, sin importar qué juego aplique el límite por app. Los límites térmicos del kernel/HAL y PEAK_POWER siguen activos. Se restaura con stock o restaurar fábrica.</string>
+    <string name="gpu_ceiling_powerhal_hint">POWERHAL de MediaTek está recortando la GPU (ceiling OPP %1$d), algo típico al abrir apps o juegos con perfil de energía por app (p. ej. Genshin Impact a 754 MHz). Activa «Evitar límite POWERHAL» para ignorarlo en todas las apps.</string>
+    <string name="gpu_powerhal_title">Evitar límite POWERHAL de GPU</string>
+    <string name="gpu_powerhal_desc">Desactiva el techo de GPU de POWERHAL de MediaTek (limitador 12) para todas las apps, de modo que los perfiles por app (p. ej. Genshin Impact a 754 MHz) no recorten la GPU sin importar qué app o juego esté abierto. Se aplica al instante (no necesita demonio); los límites térmicos del kernel/HAL y PEAK_POWER siguen activos. Se restaura con stock o restaurar fábrica. Úsalo solo si es necesario.</string>
     <string name="gpu_powerhal_bypassed_msg">Límite POWERHAL de GPU evadido</string>
     <string name="gpu_powerhal_restored_msg">Límite POWERHAL de GPU restaurado</string>
     <string name="gpu_cooling">Cooling: %1$d</string>
     <string name="gpu_devfreq">devfreq: %1$s</string>
+    <string name="gpu_devfreq_dummy">devfreq: dummy (control de OPP fijo)</string>
     <string name="gpu_selection_title">OPP objetivo</string>
     <string name="gpu_selected_value">OPP %1$d · %2$d MHz</string>
     <string name="gpu_selection_none">Selecciona un OPP en la tabla</string>

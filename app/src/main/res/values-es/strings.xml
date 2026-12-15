@@ -5,4 +5,20 @@
     <string name="nav_cpu">CPU</string>
     <string name="nav_gpu">GPU</string>
     <string name="nav_profiles">Perfiles</string>
+
+    <string name="onboarding_loading">Cargando…</string>
+    <string name="onboarding_title">Bienvenido a Rodin Control</string>
+    <string name="onboarding_subtitle">Control en runtime de CPU, GPU, térmicos, tasas de refresco y límites POWERHAL para el POCO X7 Pro (rodin).</string>
+    <string name="onboarding_disclaimer_title">Descargo de responsabilidad</string>
+    <string name="onboarding_disclaimer_body">Usas Rodin Control bajo tu propia responsabilidad. No nos hacemos responsables del uso que le des ni de daños directos o indirectos, inestabilidad, sobrecalentamiento, consumo de batería, pérdida de datos o cualquier otra consecuencia de aplicar perfiles, detener mi_thermald, evadir límites de POWERHAL o forzar la tasa de refresco.\n\nTodos los cambios son en runtime: no modifican boot, AVB ni particiones del sistema y se pierden al reiniciar. Aun así, el uso de root y de ajustes de rendimiento conlleva riesgos; usa perfiles de alto riesgo solo si entiendes lo que hacen y mantén activa la guardia térmica.</string>
+    <string name="onboarding_accept_label">He leído y acepto el descargo de responsabilidad.</string>
+    <string name="onboarding_battery_title">Optimización de batería (Android + HyperOS)</string>
+    <string name="onboarding_battery_desc">Recomendado: desactiva la optimización de batería de Android y, en HyperOS/MIUI, pone a Rodin Control en «Sin restricciones» y permite el inicio en segundo plano. Así el sistema no restringe la app ni sus procesos root en segundo plano (telemetría, vigilante de carga, guardia térmica o evasión de POWERHAL). Es opcional, se aplica solo con comandos root sobre la lista blanca de Doze y la política de PowerKeeper, y no modifica particiones del sistema.</string>
+    <string name="onboarding_battery_status_off">Sin restricciones</string>
+    <string name="onboarding_battery_status_on">Optimizada</string>
+    <string name="onboarding_battery_unrestricted">La optimización de batería está desactivada en Android y HyperOS para esta app.</string>
+    <string name="onboarding_battery_button">Desactivar optimización de batería</string>
+    <string name="onboarding_battery_error">No se pudo desactivar la optimización de batería: %1$s</string>
+    <string name="onboarding_complete_error">No se pudo guardar: %1$s</string>
+    <string name="onboarding_continue">Aceptar y continuar</string>
 </resources>

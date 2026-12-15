@@ -10,7 +10,7 @@ import com.josefo.rodincontrol.core.model.RefreshRates
 import com.josefo.rodincontrol.core.model.ThermalMode
 import kotlinx.serialization.Serializable
 
-const val PROFILES_SCHEMA_VERSION = 3
+const val PROFILES_SCHEMA_VERSION = 4
 
 @Serializable
 data class ProfilesFileDto(
@@ -62,6 +62,10 @@ data class SettingsDto(
     val telemetryIntervalMs: Long = 1000L,
     val lastAppliedProfileId: String? = null,
     val lastAppliedAtEpochMs: Long? = null,
+    val lastBootId: String? = null,
+    val preferredRefreshRateHz: Int = RefreshRates.OFF,
+    val language: String = AppSettings.LANGUAGE_SYSTEM,
+    val onboardingCompleted: Boolean = false,
 )
 
 fun ProfileDto.toDomain(): Profile = Profile(
@@ -135,6 +139,10 @@ fun SettingsDto.toDomain(): AppSettings = AppSettings(
         ?: AppSettings.DEFAULT_TELEMETRY_INTERVAL_MS,
     lastAppliedProfileId = lastAppliedProfileId,
     lastAppliedAtEpochMs = lastAppliedAtEpochMs,
+    lastBootId = lastBootId,
+    preferredRefreshRateHz = preferredRefreshRateHz.takeIf { RefreshRates.isValid(it) } ?: RefreshRates.OFF,
+    language = language.takeIf { it in AppSettings.LANGUAGE_OPTIONS } ?: AppSettings.LANGUAGE_SYSTEM,
+    onboardingCompleted = onboardingCompleted,
 )
 
 fun AppSettings.toDto(): SettingsDto = SettingsDto(
@@ -144,4 +152,8 @@ fun AppSettings.toDto(): SettingsDto = SettingsDto(
     telemetryIntervalMs = telemetryIntervalMs,
     lastAppliedProfileId = lastAppliedProfileId,
     lastAppliedAtEpochMs = lastAppliedAtEpochMs,
+    lastBootId = lastBootId,
+    preferredRefreshRateHz = preferredRefreshRateHz,
+    language = language,
+    onboardingCompleted = onboardingCompleted,
 )

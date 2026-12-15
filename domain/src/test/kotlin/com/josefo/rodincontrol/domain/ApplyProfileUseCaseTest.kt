@@ -58,6 +58,11 @@ class ApplyProfileUseCaseTest {
         override suspend fun setPowerHalBypass(enabled: Boolean) = result
         override suspend fun setPowerHalCpuBypass(enabled: Boolean) = result
         override suspend fun stopChargeWatch() = result
+        var ignoredBatteryPackage: String? = null
+        override suspend fun ignoreBatteryOptimization(packageName: String): AppResult<Unit> {
+            ignoredBatteryPackage = packageName
+            return result
+        }
     }
 
     private class FakeSettingsRepository(initial: AppSettings = AppSettings()) : SettingsRepository {
@@ -158,6 +163,40 @@ class ApplyProfileUseCaseTest {
         assertTrue(invalid is AppResult.Failure)
         assertEquals(ErrorCode.INVALID_FREQUENCY, (invalid as AppResult.Failure).error.code)
         assertFalse(control.refreshRequested)
+    }
+
+    @Test
+    fun `stock and auto profiles restore preferred refresh rate from settings`() = runTest {
+        val control = FakeControlRepository()
+        val settings = FakeSettingsRepository(AppSettings(preferredRefreshRateHz = 90))
+        val useCase = ApplyProfileUseCase(control, settings)
+        val stock = DefaultProfiles.builtIns()
+            .first { it.id == com.josefo.rodincontrol.core.model.BuiltInIds.STOCK }
+
+        assertTrue(useCase(stock) is AppResult.Success)
+        assertEquals(90, control.lastProfile?.forceRefreshRateHz)
+
+        val gaming = DefaultProfiles.builtIns().first { it.name == "Gaming" }
+        assertTrue(useCase(gaming) is AppResult.Success)
+        assertEquals(120, control.lastProfile?.forceRefreshRateHz)
+
+        assertTrue(useCase(stock) is AppResult.Success)
+        assertEquals(90, control.lastProfile?.forceRefreshRateHz)
+    }
+
+    @Test
+    fun `battery optimization ignore forwards package name through root control`() = runTest {
+        val control = FakeControlRepository()
+        val useCase = com.josefo.rodincontrol.domain.usecase.IgnoreBatteryOptimizationUseCase(control)
+
+        val result = useCase("com.josefo.rodincontrol")
+
+        assertTrue(result is AppResult.Success)
+        assertEquals("com.josefo.rodincontrol", control.ignoredBatteryPackage)
+
+        val invalid = useCase(" ")
+        assertTrue(invalid is AppResult.Failure)
+        assertEquals(ErrorCode.COMMAND_FAILED, (invalid as AppResult.Failure).error.code)
     }
 
     @Test

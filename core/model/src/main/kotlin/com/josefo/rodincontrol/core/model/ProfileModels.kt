@@ -25,10 +25,10 @@ enum class ThermalMode {
 
 enum class GpuMode { STOCK, FIXED }
 
-/** Refresh rates the panel supports; 0 means automatic (off). */
+/** Refresh rates the panel supports; 0 means automatic (Auto). */
 object RefreshRates {
     const val OFF = 0
-    val OPTIONS = listOf(30, 60, 90, 120)
+    val OPTIONS = listOf(60, 90, 120)
     val ALL = listOf(OFF) + OPTIONS
 
     fun isValid(hz: Int): Boolean = hz == OFF || hz in OPTIONS
@@ -57,7 +57,7 @@ data class Profile(
     val cpu: CpuProfileConfig,
     val gpu: GpuProfileConfig = GpuProfileConfig(),
     val chargerWatch: Boolean = false,
-    /** Forced display refresh rate (30/60/90/120 Hz); 0 = automatic (not forced). */
+    /** Forced display refresh rate (60/90/120 Hz); 0 = Auto (profile uses the Settings default). */
     val forceRefreshRateHz: Int = RefreshRates.OFF,
     /**
      * Disables the MediaTek POWERHAL GPU ceiling (limiter id 12) for every app/game

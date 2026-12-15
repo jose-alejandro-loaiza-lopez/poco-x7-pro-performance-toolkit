@@ -40,6 +40,7 @@ interface DeviceControlRepository {
     suspend fun setPowerHalBypass(enabled: Boolean): AppResult<Unit>
     suspend fun setPowerHalCpuBypass(enabled: Boolean): AppResult<Unit>
     suspend fun stopChargeWatch(): AppResult<Unit>
+    suspend fun ignoreBatteryOptimization(packageName: String): AppResult<Unit>
 }
 
 interface ProfileRepository {

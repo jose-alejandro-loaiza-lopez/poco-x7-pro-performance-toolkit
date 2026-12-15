@@ -7,6 +7,7 @@ import com.josefo.rodincontrol.core.common.DispatcherProvider
 import com.josefo.rodincontrol.core.common.ErrorCode
 import com.josefo.rodincontrol.core.model.BuiltInIds
 import com.josefo.rodincontrol.core.model.Profile
+import com.josefo.rodincontrol.core.model.RefreshRates
 import com.josefo.rodincontrol.data.R
 import com.josefo.rodincontrol.data.mapper.PROFILES_SCHEMA_VERSION
 import com.josefo.rodincontrol.data.mapper.ProfileDto
@@ -135,6 +136,7 @@ class ProfileRepositoryImpl(
         } else {
             parsed.profiles
         }
+        val importDefaults = builtIns()
         sourceProfiles.forEachIndexed { index, dto: ProfileDto ->
             if (dto.id.isBlank()) {
                 return@withContext AppResult.Failure(AppError(ErrorCode.INVALID_PROFILE, "EMPTY_ID_AT_$index"))
@@ -149,7 +151,7 @@ class ProfileRepositoryImpl(
                     AppError(ErrorCode.INVALID_PROFILE, "${dto.id}:${issues.joinToString(",") { it.name }}"),
                 )
             }
-            imported += normalized
+            imported += refreshLegacyBuiltInTexts(normalized, importDefaults, parsed.version)
         }
         mutex.withLock {
             ensureLoadedLocked()
@@ -186,13 +188,22 @@ class ProfileRepositoryImpl(
                 null
             } else {
                 val dto = json.decodeFromString<ProfilesFileDto>(file.readText())
-                val sourceProfiles = if (dto.version < PROFILES_SCHEMA_VERSION) {
+                val legacyVersion = dto.version
+                val sourceProfiles = if (legacyVersion < PROFILES_SCHEMA_VERSION) {
                     migrated = true
-                    migrateLegacyProfiles(dto.profiles, dto.version)
+                    migrateLegacyProfiles(dto.profiles, legacyVersion)
                 } else {
                     dto.profiles
                 }
-                val candidates = sourceProfiles.map { ProfileValidator.normalize(it.toDomain()) }
+                val candidates = sourceProfiles.map { dto ->
+                    val normalized = ProfileValidator.normalize(dto.toDomain())
+                    if (!RefreshRates.isValid(normalized.forceRefreshRateHz)) {
+                        migrated = true
+                        normalized.copy(forceRefreshRateHz = RefreshRates.OFF)
+                    } else {
+                        normalized
+                    }
+                }
                 val seen = mutableSetOf<String>()
                 val valid = candidates.filter { profile ->
                     profile.id.isNotBlank() && seen.add(profile.id) &&
@@ -207,7 +218,7 @@ class ProfileRepositoryImpl(
                             migrated = true
                             stockDefault
                         } else {
-                            profile
+                            refreshLegacyBuiltInTexts(profile, defaults, legacyVersion)
                         }
                     }
                     withStock + defaults.filter { def -> withStock.none { it.id == def.id } }
@@ -227,26 +238,37 @@ class ProfileRepositoryImpl(
 
     /**
      * Schema migrations:
-     *  - v1 -> v2: built-in Gaming evades the POWERHAL GPU ceiling.
-     *  - v2 -> v3: built-in Performance/Gaming evade the POWERHAL CPU ceiling;
-     *    legacy force120 flag becomes forceRefreshRateHz = 120.
+     *  - v1/v2 -> v3: legacy force120 flag becomes forceRefreshRateHz = 120.
+     *  - v3 -> v4: built-in Performance/Gaming reset the POWERHAL GPU/CPU
+     *    bypasses to off (they are opt-in only; custom profiles are untouched).
      */
     private fun migrateLegacyProfiles(profiles: List<ProfileDto>, version: Int): List<ProfileDto> =
         profiles.map { dto ->
             var out = dto
-            if (version < 2 && out.builtIn && out.id == BuiltInIds.GAMING) {
-                out = out.copy(bypassPowerHalGpuLimit = true)
+            if (version < 3 && out.forceRefreshRateHz == 0 && out.force120) {
+                out = out.copy(forceRefreshRateHz = 120)
             }
-            if (version < 3) {
-                if (out.forceRefreshRateHz == 0 && out.force120) {
-                    out = out.copy(forceRefreshRateHz = 120)
-                }
-                if (out.builtIn && (out.id == BuiltInIds.PERFORMANCE || out.id == BuiltInIds.GAMING)) {
-                    out = out.copy(bypassPowerHalCpuLimit = true)
-                }
+            if (version < 4 && out.builtIn &&
+                (out.id == BuiltInIds.PERFORMANCE || out.id == BuiltInIds.GAMING)
+            ) {
+                out = out.copy(
+                    bypassPowerHalGpuLimit = false,
+                    bypassPowerHalCpuLimit = false,
+                )
             }
             out
         }
+
+    private fun refreshLegacyBuiltInTexts(
+        profile: Profile,
+        defaults: List<Profile>,
+        version: Int,
+    ): Profile {
+        if (version >= 4 || !profile.isBuiltIn) return profile
+        if (profile.id != BuiltInIds.PERFORMANCE && profile.id != BuiltInIds.GAMING) return profile
+        val default = defaults.firstOrNull { it.id == profile.id } ?: return profile
+        return profile.copy(name = default.name, description = default.description)
+    }
 
     private fun persistLocked(profiles: List<Profile>): Boolean = runCatching {
         val payload = json.encodeToString(ProfilesFileDto(profiles = profiles.map { it.toDto() }))

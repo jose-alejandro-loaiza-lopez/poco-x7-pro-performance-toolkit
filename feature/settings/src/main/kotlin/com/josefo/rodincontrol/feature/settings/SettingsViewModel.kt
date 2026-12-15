@@ -9,6 +9,7 @@ import com.josefo.rodincontrol.core.common.AppError
 import com.josefo.rodincontrol.core.common.AppResult
 import com.josefo.rodincontrol.core.model.AppSettings
 import com.josefo.rodincontrol.core.model.DeviceSnapshot
+import com.josefo.rodincontrol.core.model.RefreshRates
 import com.josefo.rodincontrol.domain.usecase.ObserveSettingsUseCase
 import com.josefo.rodincontrol.domain.usecase.ObserveSnapshotUseCase
 import com.josefo.rodincontrol.domain.usecase.RestoreAllStockUseCase
@@ -52,6 +53,7 @@ sealed interface SettingsEvent {
     data object GuardUpdated : SettingsEvent
     data object WatchStopped : SettingsEvent
     data object StockRestored : SettingsEvent
+    data object LanguageChanged : SettingsEvent
 }
 
 class SettingsViewModel(
@@ -134,6 +136,14 @@ class SettingsViewModel(
         if (_uiState.value.refreshBusy) return
         _uiState.update { it.copy(refreshBusy = true) }
         viewModelScope.launch {
+            val saved = updateSettings {
+                it.copy(preferredRefreshRateHz = hz?.takeIf { rate -> rate != RefreshRates.OFF } ?: RefreshRates.OFF)
+            }
+            if (saved is AppResult.Failure) {
+                _events.send(SettingsEvent.Error(saved.error))
+                _uiState.update { it.copy(refreshBusy = false) }
+                return@launch
+            }
             when (val result = setRefreshRate(hz)) {
                 is AppResult.Success -> _events.send(SettingsEvent.RefreshRateChanged(hz))
                 is AppResult.Failure -> _events.send(SettingsEvent.Error(result.error))
@@ -196,6 +206,17 @@ class SettingsViewModel(
             val result = updateSettings { it.copy(telemetryIntervalMs = intervalMs) }
             if (result is AppResult.Failure) {
                 _events.send(SettingsEvent.Error(result.error))
+            }
+        }
+    }
+
+    fun setLanguage(language: String) {
+        if (language !in AppSettings.LANGUAGE_OPTIONS) return
+        if (language == _uiState.value.settings.language) return
+        viewModelScope.launch {
+            when (val result = updateSettings { it.copy(language = language) }) {
+                is AppResult.Success -> _events.send(SettingsEvent.LanguageChanged)
+                is AppResult.Failure -> _events.send(SettingsEvent.Error(result.error))
             }
         }
     }
