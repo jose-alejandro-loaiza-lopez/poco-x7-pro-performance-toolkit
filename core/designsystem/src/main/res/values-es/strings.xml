@@ -27,9 +27,9 @@
     <string name="common_enabled">Activado</string>
     <string name="common_disabled">Desactivado</string>
 
-    <string name="shared_cluster_little">Eficiencia</string>
-    <string name="shared_cluster_medium">Medio</string>
-    <string name="shared_cluster_big">Grande</string>
+    <string name="shared_cluster_little">Efficiency</string>
+    <string name="shared_cluster_medium">Medium</string>
+    <string name="shared_cluster_big">Big</string>
     <string name="shared_cluster_cores_little">4 núcleos</string>
     <string name="shared_cluster_cores_medium">3 núcleos</string>
     <string name="shared_cluster_cores_big">1 núcleo</string>

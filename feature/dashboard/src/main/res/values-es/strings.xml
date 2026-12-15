@@ -18,9 +18,9 @@
     <string name="dashboard_restore_message">Se restaurarán CPU, GPU y mi_thermald a valores de fábrica, se reactivarán los límites POWERHAL de GPU y CPU, la tasa de refresco volverá a la preferida en Ajustes (o Auto) y se detendrán el vigilante de carga y la guardia térmica. ¿Continuar?</string>
     <string name="dashboard_restore_confirm">Restaurar</string>
     <string name="dashboard_cpu_title">CPU · Dimensity 8400-Ultra</string>
-    <string name="cluster_little">Eficiencia</string>
-    <string name="cluster_medium">Medio</string>
-    <string name="cluster_big">Grande</string>
+    <string name="cluster_little">Efficiency</string>
+    <string name="cluster_medium">Medium</string>
+    <string name="cluster_big">Big</string>
     <string name="cluster_cores_little">4 núcleos</string>
     <string name="cluster_cores_medium">3 núcleos</string>
     <string name="cluster_cores_big">1 núcleo</string>
@@ -41,7 +41,7 @@
     <string name="dashboard_gpu_unavailable">GPU no detectada</string>
     <string name="dashboard_temps_title">Temperaturas</string>
     <string name="temp_gpu">GPU</string>
-    <string name="temp_big">Grande</string>
+    <string name="temp_big">Big</string>
     <string name="temp_soc">SoC</string>
     <string name="temp_battery">Batería</string>
     <string name="dashboard_system_title">Sistema y protecciones</string>
