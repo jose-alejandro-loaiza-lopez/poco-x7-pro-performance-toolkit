@@ -50,6 +50,7 @@ REFRESH_LOG=$STATE_DIR/refresh.log
 REFRESH_HZ=$STATE_DIR/refresh.hz
 REFRESH_TARGET=$STATE_DIR/refresh.target
 REFRESH_SAVED=$STATE_DIR/refresh.saved
+BOOT_ID_FILE=$STATE_DIR/boot.id
 REFRESH_W=1220
 REFRESH_H=2712
 LEGACY_F120_PID=$STATE_DIR/force120.pid
@@ -711,7 +712,8 @@ refresh_save_originals() {
     "secure user_refresh_rate" \
     "secure miui_refresh_rate" \
     "secure support_highfps" \
-    "system is_smart_fps"
+    "system is_smart_fps" \
+    "global user_preferred_refresh_rate"
   do
     set -- $_rf_spec
     _rf_v=$(settings get "$1" "$2" 2>/dev/null)
@@ -753,6 +755,23 @@ refresh_delete_overrides() {
   refresh_delete_setting system min_refresh_rate
   refresh_delete_setting secure user_refresh_rate
   refresh_delete_setting secure miui_refresh_rate
+  refresh_delete_setting global user_preferred_refresh_rate
+}
+refresh_saved_global_value() {
+  SAVED_GLOBAL_REFRESH="__unset__"
+  [ -s "$REFRESH_SAVED" ] || return 0
+  while read -r _rf_kind _rf_a _rf_b _rf_c; do
+    if [ "$_rf_kind" = "setting" ] && [ "$_rf_a" = "global" ] && [ "$_rf_b" = "user_preferred_refresh_rate" ]; then
+      SAVED_GLOBAL_REFRESH=$_rf_c
+    fi
+  done < "$REFRESH_SAVED"
+}
+refresh_set_global_value() {
+  case "${1:-__unset__}" in
+    __unset__) : ;;
+    null|"") settings delete global user_preferred_refresh_rate >/dev/null 2>&1 ;;
+    *) settings put global user_preferred_refresh_rate "$1" >/dev/null 2>&1 ;;
+  esac
 }
 
 refresh_start() { # hz
@@ -774,6 +793,11 @@ refresh_start() { # hz
     echo "error=refresh_apply_failed"
     return 1
   fi
+  # cmd display persists user_preferred_refresh_rate for the next boot; put the
+  # stock value back while DisplayManager keeps the forced mode in memory, so
+  # the force does not survive a reboot.
+  refresh_saved_global_value
+  refresh_set_global_value "$SAVED_GLOBAL_REFRESH"
   echo "$_rf_target" > "$REFRESH_TARGET" 2>/dev/null
   log_msg "$REFRESH_LOG" "=== refresh ${_rf_target} Hz aplicado (sin watchdog) ==="
   return 0
@@ -781,14 +805,49 @@ refresh_start() { # hz
 
 refresh_stop() {
   refresh_legacy_stop
+  _rf_had_saved=0
+  refresh_saved_global_value
   if [ -s "$REFRESH_SAVED" ]; then
+    _rf_had_saved=1
     refresh_restore_originals
   elif [ -f "$REFRESH_TARGET" ] || [ -f "$REFRESH_HZ" ] || [ -f "$LEGACY_F120_HZ" ]; then
     refresh_delete_overrides
   fi
-  rm -f "$REFRESH_HZ" "$REFRESH_TARGET" "$REFRESH_PID" 2>/dev/null
+  rm -f "$REFRESH_HZ" "$REFRESH_TARGET" "$REFRESH_PID" "$REFRESH_SAVED" 2>/dev/null
   cmd display clear-user-preferred-display-mode >/dev/null 2>&1
+  [ "$_rf_had_saved" = "1" ] && refresh_set_global_value "$SAVED_GLOBAL_REFRESH"
   return 0
+}
+
+# Called on every engine command. If the kernel boot id changed since the last
+# command, the phone rebooted: runtime tweaks are already back to stock, so
+# discard stale pid/target files and undo any persisted refresh settings.
+state_sync_boot() {
+  rd /proc/sys/kernel/random/boot_id
+  _boot_now=$RV
+  [ -n "$_boot_now" ] || return 0
+  _boot_prev=""
+  if [ -s "$BOOT_ID_FILE" ]; then
+    IFS= read -r _boot_prev < "$BOOT_ID_FILE" 2>/dev/null || _boot_prev=""
+  fi
+  if [ -n "$_boot_prev" ] && [ "$_boot_prev" != "$_boot_now" ]; then
+    rm -f "$WATCH_PID" "$GUARD_PID" "$CPU_BYPASS_PID" "$REFRESH_PID" \
+      "$LEGACY_F120_PID" "$LEGACY_F120_HZ" "$LEGACY_F120_REF_PID" \
+      "$CPU_BYPASS_LAST" "$CPU_BYPASS_PKG" 2>/dev/null
+    _boot_had_saved=0
+    if [ -s "$REFRESH_SAVED" ]; then
+      _boot_had_saved=1
+      refresh_saved_global_value
+      refresh_restore_originals
+    elif [ -f "$REFRESH_TARGET" ] || [ -f "$REFRESH_HZ" ]; then
+      refresh_delete_overrides
+    fi
+    rm -f "$REFRESH_HZ" "$REFRESH_TARGET" "$REFRESH_PID" "$REFRESH_SAVED" 2>/dev/null
+    cmd display clear-user-preferred-display-mode >/dev/null 2>&1
+    [ "$_boot_had_saved" = "1" ] && refresh_set_global_value "$SAVED_GLOBAL_REFRESH"
+    log_msg "$REFRESH_LOG" "=== reinicio detectado: estado runtime limpiado ==="
+  fi
+  echo "$_boot_now" > "$BOOT_ID_FILE" 2>/dev/null
 }
 
 # ---------------------------------------------------------------- Snapshot
@@ -1241,6 +1300,7 @@ if [ "$(id -u 2>/dev/null)" != "0" ]; then
   exit 1
 fi
 ensure_state_dir
+state_sync_boot
 
 case "$cmd" in
   snapshot) print_snapshot;;

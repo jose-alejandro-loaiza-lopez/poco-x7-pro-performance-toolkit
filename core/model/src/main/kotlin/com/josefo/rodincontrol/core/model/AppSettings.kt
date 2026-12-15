@@ -7,6 +7,8 @@ data class AppSettings(
     val telemetryIntervalMs: Long = DEFAULT_TELEMETRY_INTERVAL_MS,
     val lastAppliedProfileId: String? = null,
     val lastAppliedAtEpochMs: Long? = null,
+    /** Kernel boot id when lastAppliedProfileId was recorded (to detect reboots). */
+    val lastBootId: String? = null,
 ) {
     companion object {
         const val DEFAULT_GUARD_LIMIT_C = 72

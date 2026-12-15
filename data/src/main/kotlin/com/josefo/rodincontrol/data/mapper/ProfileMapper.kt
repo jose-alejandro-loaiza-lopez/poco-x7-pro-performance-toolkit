@@ -62,6 +62,7 @@ data class SettingsDto(
     val telemetryIntervalMs: Long = 1000L,
     val lastAppliedProfileId: String? = null,
     val lastAppliedAtEpochMs: Long? = null,
+    val lastBootId: String? = null,
 )
 
 fun ProfileDto.toDomain(): Profile = Profile(
@@ -135,6 +136,7 @@ fun SettingsDto.toDomain(): AppSettings = AppSettings(
         ?: AppSettings.DEFAULT_TELEMETRY_INTERVAL_MS,
     lastAppliedProfileId = lastAppliedProfileId,
     lastAppliedAtEpochMs = lastAppliedAtEpochMs,
+    lastBootId = lastBootId,
 )
 
 fun AppSettings.toDto(): SettingsDto = SettingsDto(
@@ -144,4 +146,5 @@ fun AppSettings.toDto(): SettingsDto = SettingsDto(
     telemetryIntervalMs = telemetryIntervalMs,
     lastAppliedProfileId = lastAppliedProfileId,
     lastAppliedAtEpochMs = lastAppliedAtEpochMs,
+    lastBootId = lastBootId,
 )
