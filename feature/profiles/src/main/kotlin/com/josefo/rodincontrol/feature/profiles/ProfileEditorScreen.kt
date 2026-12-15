@@ -170,6 +170,7 @@ fun ProfileEditorRoute(
                         onGpuOppChange = viewModel::setGpuOpp,
                         onWatchChange = viewModel::setChargerWatch,
                         onForce120Change = viewModel::setForce120,
+                        onPowerHalBypassChange = viewModel::setBypassPowerHalGpuLimit,
                         onSave = viewModel::save,
                     )
                 }
@@ -226,6 +227,7 @@ private fun EditorContent(
     onGpuOppChange: (Int) -> Unit,
     onWatchChange: (Boolean) -> Unit,
     onForce120Change: (Boolean) -> Unit,
+    onPowerHalBypassChange: (Boolean) -> Unit,
     onSave: () -> Unit,
 ) {
     val busy = state.saving
@@ -460,6 +462,14 @@ private fun EditorContent(
         item {
             GradientCard(accent = RodinPalette.Tertiary) {
                 SectionHeader(stringResource(R.string.editor_extras_title))
+                Spacer(Modifier.height(10.dp))
+                EditorSwitchRow(
+                    title = stringResource(R.string.editor_powerhal_title),
+                    description = stringResource(R.string.editor_powerhal_desc),
+                    checked = state.bypassPowerHalGpuLimit,
+                    enabled = !busy,
+                    onCheckedChange = onPowerHalBypassChange,
+                )
                 Spacer(Modifier.height(10.dp))
                 EditorSwitchRow(
                     title = stringResource(R.string.editor_watch_title),

@@ -119,6 +119,7 @@ fun RodinNavHost(container: AppContainer) {
                     getGpuOpps = container.getGpuOpps,
                     setGpuOpp = container.setGpuOpp,
                     restoreGpuStock = container.restoreGpuStock,
+                    setPowerHalBypass = container.setPowerHalBypass,
                 )
             }
             composable(Routes.PROFILES) {
@@ -162,6 +163,7 @@ fun RodinNavHost(container: AppContainer) {
                     updateSettings = container.updateSettings,
                     updateGuardSettings = container.updateGuardSettings,
                     setForce120 = container.setForce120,
+                    setPowerHalBypass = container.setPowerHalBypass,
                     stopChargeWatch = container.stopChargeWatch,
                     restoreAllStock = container.restoreAllStock,
                     onBack = { navController.popBackStack() },

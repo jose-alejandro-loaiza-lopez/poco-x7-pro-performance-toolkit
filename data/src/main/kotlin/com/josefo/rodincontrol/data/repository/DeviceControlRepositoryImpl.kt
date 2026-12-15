@@ -41,6 +41,7 @@ class DeviceControlRepositoryImpl(
             flag(profile.force120),
             flag(guardEnabled),
             guardLimitC.coerceIn(55, 90).toString(),
+            flag(profile.bypassPowerHalGpuLimit),
         )
     }
 
@@ -88,6 +89,9 @@ class DeviceControlRepositoryImpl(
         limitC.coerceIn(55, 90).toString(),
     )
 
+    override suspend fun setPowerHalBypass(enabled: Boolean): AppResult<Unit> =
+        run("powerhal-bypass", if (enabled) "1" else "0")
+
     override suspend fun stopChargeWatch(): AppResult<Unit> = run("watch-stop")
 
     private suspend fun run(vararg args: String): AppResult<Unit> = withContext(dispatchers.io) {
@@ -105,6 +109,8 @@ class DeviceControlRepositoryImpl(
                                 "invalid_governor" -> com.josefo.rodincontrol.core.common.ErrorCode.INVALID_GOVERNOR
                                 "invalid_opp_index", "gpu_table_missing", "gpu_not_writable" ->
                                     com.josefo.rodincontrol.core.common.ErrorCode.INVALID_OPP
+                                "powerhal_unavailable" ->
+                                    com.josefo.rodincontrol.core.common.ErrorCode.DEVICE_UNSUPPORTED
                                 else -> com.josefo.rodincontrol.core.common.ErrorCode.COMMAND_FAILED
                             },
                             detail = detail,

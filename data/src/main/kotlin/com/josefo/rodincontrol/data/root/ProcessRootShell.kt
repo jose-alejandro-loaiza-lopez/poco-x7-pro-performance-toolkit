@@ -78,6 +78,7 @@ class ProcessRootShell(
             "not_root" -> ErrorCode.ROOT_DENIED
             "invalid_governor" -> ErrorCode.INVALID_GOVERNOR
             "invalid_opp_index", "gpu_table_missing", "gpu_not_writable" -> ErrorCode.INVALID_OPP
+            "powerhal_unavailable" -> ErrorCode.DEVICE_UNSUPPORTED
             "invalid_gpu_mode", "invalid_args", "unknown_command" -> ErrorCode.COMMAND_FAILED
             else -> when {
                 output.contains("Permission denied", ignoreCase = true) ||

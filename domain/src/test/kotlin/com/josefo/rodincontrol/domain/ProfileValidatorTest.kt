@@ -51,6 +51,7 @@ class ProfileValidatorTest {
         assertEquals(ThermalMode.STOPPED, gaming.cpu.thermalMode)
         assertTrue(gaming.chargerWatch)
         assertTrue(gaming.force120)
+        assertTrue(gaming.bypassPowerHalGpuLimit)
     }
 
     @Test

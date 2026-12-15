@@ -49,6 +49,12 @@ data class Profile(
     val gpu: GpuProfileConfig = GpuProfileConfig(),
     val chargerWatch: Boolean = false,
     val force120: Boolean = false,
+    /**
+     * Disables the MediaTek POWERHAL GPU ceiling (limiter id 12) for every app/game
+     * via `switch 12 0 1` on /proc/gpufreqv2/limit_table. Kernel/HAL thermal
+     * limiters remain active. Restored automatically by stock profiles/restore.
+     */
+    val bypassPowerHalGpuLimit: Boolean = false,
 ) {
     val isHighRisk: Boolean
         get() = gpu.mode == GpuMode.FIXED || cpu.thermalMode == ThermalMode.STOPPED

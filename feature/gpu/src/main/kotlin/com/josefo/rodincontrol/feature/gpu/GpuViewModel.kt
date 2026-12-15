@@ -16,6 +16,7 @@ import com.josefo.rodincontrol.domain.usecase.ObserveSettingsUseCase
 import com.josefo.rodincontrol.domain.usecase.ObserveSnapshotUseCase
 import com.josefo.rodincontrol.domain.usecase.RestoreGpuStockUseCase
 import com.josefo.rodincontrol.domain.usecase.SetGpuOppUseCase
+import com.josefo.rodincontrol.domain.usecase.SetPowerHalBypassUseCase
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,6 +37,7 @@ data class GpuUiState(
     val oppsError: String? = null,
     val applying: Boolean = false,
     val restoringStock: Boolean = false,
+    val powerHalBusy: Boolean = false,
     val pendingRiskConfirm: Boolean = false,
 ) {
     val selectedOpp: GpuOpp? get() = opps.firstOrNull { it.index == selectedOppIndex }
@@ -44,6 +46,7 @@ data class GpuUiState(
 sealed interface GpuEvent {
     data object Applied : GpuEvent
     data object StockRestored : GpuEvent
+    data class PowerHalBypassChanged(val enabled: Boolean) : GpuEvent
     data class Error(val error: AppError) : GpuEvent
 }
 
@@ -53,6 +56,7 @@ class GpuViewModel(
     private val getGpuOpps: GetGpuOppsUseCase,
     private val setGpuOpp: SetGpuOppUseCase,
     private val restoreGpuStock: RestoreGpuStockUseCase,
+    private val setPowerHalBypass: SetPowerHalBypassUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(GpuUiState())
@@ -155,7 +159,7 @@ class GpuViewModel(
 
     fun onRestoreStockClick() {
         val state = _uiState.value
-        if (state.applying || state.restoringStock) return
+        if (state.applying || state.restoringStock || state.powerHalBusy) return
         _uiState.update { it.copy(restoringStock = true) }
         viewModelScope.launch {
             when (val result = restoreGpuStock()) {
@@ -166,6 +170,19 @@ class GpuViewModel(
         }
     }
 
+    fun setPowerHalBypassEnabled(enabled: Boolean) {
+        val state = _uiState.value
+        if (state.powerHalBusy || state.applying || state.restoringStock) return
+        _uiState.update { it.copy(powerHalBusy = true) }
+        viewModelScope.launch {
+            when (val result = setPowerHalBypass(enabled)) {
+                is AppResult.Success -> _events.send(GpuEvent.PowerHalBypassChanged(enabled))
+                is AppResult.Failure -> _events.send(GpuEvent.Error(result.error))
+            }
+            _uiState.update { it.copy(powerHalBusy = false) }
+        }
+    }
+
     companion object {
         fun factory(
             observeSnapshot: ObserveSnapshotUseCase,
@@ -173,6 +190,7 @@ class GpuViewModel(
             getGpuOpps: GetGpuOppsUseCase,
             setGpuOpp: SetGpuOppUseCase,
             restoreGpuStock: RestoreGpuStockUseCase,
+            setPowerHalBypass: SetPowerHalBypassUseCase,
         ): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 GpuViewModel(
@@ -181,6 +199,7 @@ class GpuViewModel(
                     getGpuOpps = getGpuOpps,
                     setGpuOpp = setGpuOpp,
                     restoreGpuStock = restoreGpuStock,
+                    setPowerHalBypass = setPowerHalBypass,
                 )
             }
         }

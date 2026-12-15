@@ -12,6 +12,7 @@ Aplicación Android **Kotlin + Jetpack Compose** para controlar en runtime las f
 - **CPU:** governor (desde los disponibles del kernel), límites mínimo/máximo por clúster con sliders discretos sobre las frecuencias reales, liberación de QoS de MediaTek (`thermal_message/cpu_limits`), control de `mi_thermald` y watchdog de carga.
 - **GPU:** tabla OPP completa leída del kernel, fijado de OPP con la misma secuencia segura de escrituras de los scripts originales (con reintento si el HAL térmico pisa el límite), restauración a stock (754 MHz + `mi_thermald`) y aviso de `ceiling` cuando el thermal HAL limita la GPU.
 - **Perfiles editables:** 4 perfiles integrados (Stock, Eco, Rendimiento, Gaming) que puedes editar, duplicar, eliminar (los personalizados), crear desde cero, exportar e importar en JSON y restablecer a fábrica.
+- **Evadir límite POWERHAL de GPU (cualquier juego):** MediaTek/Xiaomi aplica perfiles de energía por app (por ejemplo, Genshin Impact queda limitado por POWERHAL al OPP 21 = 754 MHz aunque fijes 1300 MHz). La opción **“Evitar límite POWERHAL”** desactiva solo el techo de GPU de POWERHAL (limitador 12) mediante el nodo de depuración del kernel (`switch 12 0 1` en `/proc/gpufreqv2/limit_table`), sin importar qué juego lo aplique. Disponible como interruptor en **Ajustes** y **GPU**, y como campo de perfil (activado por defecto en **Gaming**). Se restaura automáticamente con perfiles stock/GPU stock/restaurar fábrica. Los límites térmicos del kernel/HAL (`THERMAL_AP`, `PEAK_POWER`, etc.) siguen activos.
 - **Protecciones:**
   - **Vigilante de carga:** si `mi_thermald` está detenido, al conectar el cargador aplica stock, reactiva `mi_thermald` y detiene la guardia térmica para recuperar la **carga rápida de ~90 W**.
   - **Guardia térmica:** límite configurable (55–90 °C, 72 °C por defecto); si la temperatura máxima del núcleo lo alcanza, restaura stock automáticamente.
@@ -76,18 +77,31 @@ Al abrir la app por primera vez, KernelSU/Magisk pedirá permiso de superusuario
 
 ### Perfiles integrados
 
-| Perfil | CPU | GPU | `mi_thermald` | Vigilante | 120 Hz | Riesgo |
-|---|---|---|---|---|---|---|
-| **Stock** | `sugov_ext`, rango HW | Stock 754 MHz | Activo | No | No | Bajo |
-| **Eco** | `sugov_ext`, topes 1.0 / 1.4 / 1.4 GHz | Stock 754 MHz | Activo | No | No | Bajo |
-| **Rendimiento** | `schedutil`, máximos HW, QoS liberado | Stock 754 MHz | Detenido | Sí | No | Alto |
-| **Gaming** | `schedutil`, máximos HW, QoS liberado | Fija OPP 10 = 1040 MHz | Detenido | Sí | Sí | Alto |
+| Perfil | CPU | GPU | `mi_thermald` | POWERHAL | Vigilante | 120 Hz | Riesgo |
+|---|---|---|---|---|---|---|---|
+| **Stock** | `sugov_ext`, rango HW | Stock 754 MHz | Activo | Normal | No | No | Bajo |
+| **Eco** | `sugov_ext`, topes 1.0 / 1.4 / 1.4 GHz | Stock 754 MHz | Activo | Normal | No | No | Bajo |
+| **Rendimiento** | `schedutil`, máximos HW, QoS liberado | Stock 754 MHz | Detenido | Normal | Sí | No | Alto |
+| **Gaming** | `schedutil`, máximos HW, QoS liberado | Fija OPP 10 = 1040 MHz | Detenido | Evadido | Sí | Sí | Alto |
 
 Los integrados se pueden editar y restaurar después con **Perfiles → Restablecer integrados**. Los valores `0`/Auto en un rango significan “mínimo/máximo de hardware”.
 
 ### Watchdog de carga y carga rápida
 
 `mi_thermald` aplica la política térmica de fábrica y también impone la GPU a 754 MHz. Los scripts originales lo detienen para fijar OPPs/rendimiento, pero con `mi_thermald` detenido la carga se vuelve lenta. Por eso el **vigilante de carga** se activa por perfil (Rendimiento/Gaming y nuevos perfiles por defecto) o desde CPU: cada 5 s comprueba batería y nodos `online`; al detectar cargador aplica stock completo, reactiva `mi_thermald`, detiene la guardia térmica y termina. La UI avisa cuando se dispara.
+
+### Límite POWERHAL de GPU en juegos
+
+En `rodin`, `/vendor/etc/power_app_cfg.xml` define perfiles de energía por app; el bloque de Genshin Impact incluye `PERF_RES_GPU_FREQ_MAX=21` (OPP 21 = 754 MHz) y topes de CPU. Al pasar el juego a primer plano, `MTK_APPList`/`libPowerHal` escriben un `perf_lock` con `setGPUFreq max:21` (limitador `POWERHAL`, id 12) que gana sobre `fix_target_opp_index`, `devfreq` y `mi_thermald`: por eso `gpu 1300` no surte efecto mientras el juego está activo (el `ceiling=21` ya lo reflejaba). Al salir del juego, POWERHAL vuelve a ceiling 0.
+
+La app expone la opción **“Evitar límite POWERHAL”** (interruptor en Ajustes y GPU, badge/campo en perfiles; Gaming lo trae activado) que ejecuta en runtime:
+
+```sh
+echo "switch 12 0 1" > /proc/gpufreqv2/limit_table   # desactiva ceiling POWERHAL (c_enable=0)
+echo "switch 12 1 1" > /proc/gpufreqv2/limit_table   # restaura el limitador de fábrica
+```
+
+Es global para todas las apps/juegos (no depende del nombre del juego ni toca `/vendor`), por lo que evita cualquier perfil por app. Al aplicarlo, la línea de `limit_table` pasa de `12 POWERHAL 2 21 40 1 1` a `12 POWERHAL 2 21 40 0 1` y el snapshot muestra `gpu.powerhal=0` (el dashboard lo indica como **Evadido**). **Advertencia:** desactiva todos los techos de GPU de POWERHAL, no solo el de Genshin; los limitadores térmicos del kernel (`THERMAL_AP`, `THERMAL_EB`, `PEAK_POWER`, etc.) y el HAL térmico siguen activos, pero conviene mantener la guardia térmica y vigilar temperaturas si juegas a OPPs altos. Se restaura automáticamente al aplicar un perfil con la opción apagada, al pulsar **Restaurar GPU stock** o **Restaurar stock/fábrica**.
 
 ### Guardia térmica
 
@@ -157,8 +171,9 @@ Arquitectura limpia, multi-módulo y MVVM con flujo unidireccional (UDF):
 |---|---|
 | `snapshot` | Emite telemetría `clave=valor` en una sola llamada root (CPU, GPU, temps, batería, vigilantes, `force120`). |
 | `opps` | Tabla OPP de GPU (`opp=idx:khz`). |
-| `profile-apply` | Aplica un perfil completo de forma atómica (CPU, GPU, `mi_thermald`, `force120`, vigilante, guardia). |
-| `cpu-manual` / `gpu-opp` / `gpu-stock` | Aplicaciones manuales desde las pantallas CPU/GPU. |
+| `profile-apply` | Aplica un perfil completo de forma atómica (CPU, GPU, `mi_thermald`, evasión POWERHAL, `force120`, vigilante, guardia). |
+| `cpu-manual` / `gpu-opp` / `gpu-stock` | Aplicaciones manuales desde las pantallas CPU/GPU (`gpu-stock` restaura también el limitador POWERHAL). |
+| `powerhal-bypass <0\|1>` | `1` desactiva el techo de GPU de POWERHAL (`switch 12 0 1`); `0` restaura el limitador de fábrica (`switch 12 1 1`). |
 | `guard-set` / `watch-stop` | Control de guardia térmica y vigilante de carga. |
 | `force120 start\|stop` | Watchdog de 120 Hz (settings, `cmd display`, `resetprop`). |
 | `restore-all` | Restaura CPU/GPU/`mi_thermald` y detiene vigilantes y `force120`. |
@@ -199,7 +214,8 @@ El workflow `.github/workflows/android.yml` ejecuta pruebas, lint y build debug 
 ## Notas y limitaciones
 
 - `force120 stop` solo detiene el watchdog; no restaura la tasa de refresco (cámbiala en Ajustes del sistema o reinicia), igual que en el script original.
-- El thermal HAL de MediaTek/vendor sigue activo aunque `mi_thermald` esté parado; a alta temperatura puede limitar GPU/CPU (la UI lo muestra como `ceiling` / temperaturas).
+- El thermal HAL de MediaTek/vendor sigue activo aunque `mi_thermald` esté parado; a alta temperatura puede limitar GPU/CPU (la UI lo muestra como `ceiling` / temperaturas). La evasión de POWERHAL no desactiva estos límites térmicos.
+- La evasión de POWERHAL (`switch 12 0 1`) es un nodo de depuración del kernel de `rodin`; si un kernel futuro no lo expone, la opción falla con aviso de dispositivo no compatible y no rompe el resto de ajustes. Es runtime: un reinicio restaura el limitador.
 - A 1300 MHz de GPU + CPU al máximo el equipo se calienta bastante; usa 1222/1040 o `gpu stock` si necesitas menos calor y mantén la guardia térmica activa.
 - El motor está ajustado a `rodin`/MT6899. En otro dispositivo la app avisa de que no es compatible; no lo uses sin revisar rutas, tabla OPP y zonas térmicas.
 - Los demonios (vigilante, guardia, `force120`) mueren al reiniciar igual que el root temporal; los archivos de estado en `/data/local/tmp` pueden persistir hasta el siguiente arranque/limpieza.

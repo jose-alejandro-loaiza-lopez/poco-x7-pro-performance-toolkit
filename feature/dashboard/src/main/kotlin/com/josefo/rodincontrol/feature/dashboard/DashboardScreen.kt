@@ -757,6 +757,18 @@ private fun SystemCard(snapshot: DeviceSnapshot, settings: AppSettings) {
                 color = if (snapshot.force120.active) RodinPalette.Primary else RodinPalette.OnSurfaceMuted,
             )
         }
+        SystemDivider()
+        val powerHalEnabled = snapshot.gpu.powerHalLimitEnabled
+        StatusRow(stringResource(R.string.dashboard_powerhal_label)) {
+            StatusPill(
+                text = when (powerHalEnabled) {
+                    false -> stringResource(R.string.dashboard_powerhal_bypassed)
+                    true -> stringResource(R.string.dashboard_powerhal_enabled)
+                    null -> stringResource(R.string.dashboard_powerhal_unknown)
+                },
+                color = if (powerHalEnabled == false) RodinPalette.Warning else RodinPalette.OnSurfaceMuted,
+            )
+        }
     }
 }
 

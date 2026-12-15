@@ -378,6 +378,9 @@ private fun ProfileCard(
             if (profile.force120) {
                 StatusPill(text = stringResource(R.string.profiles_badge_120hz), color = RodinPalette.Tertiary)
             }
+            if (profile.bypassPowerHalGpuLimit) {
+                StatusPill(text = stringResource(R.string.profiles_badge_powerhal), color = RodinPalette.Warning)
+            }
             if (profile.isBuiltIn) {
                 StatusPill(text = stringResource(DsR.string.common_built_in), color = RodinPalette.OnSurfaceMuted)
             }

@@ -20,7 +20,7 @@ data class BuiltInTexts(
     val performanceName: String = "Performance",
     val performanceDescription: String = "schedutil at hardware maximums, MTK QoS released and charge watchdog enabled.",
     val gamingName: String = "Gaming",
-    val gamingDescription: String = "Maximum CPU, GPU fixed at 1040 MHz (OPP 10), 120 Hz forced and charge watchdog enabled.",
+    val gamingDescription: String = "Maximum CPU, GPU fixed at 1040 MHz (OPP 10), POWERHAL GPU limit evaded, 120 Hz forced and charge watchdog enabled.",
 )
 
 object DefaultProfiles {
@@ -92,6 +92,7 @@ object DefaultProfiles {
             gpu = GpuProfileConfig(mode = GpuMode.FIXED, oppIndex = 10, freqMhz = 1040),
             chargerWatch = true,
             force120 = true,
+            bypassPowerHalGpuLimit = true,
         ),
     )
 }

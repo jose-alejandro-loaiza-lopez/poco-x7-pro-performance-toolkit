@@ -134,6 +134,14 @@ class UpdateGuardSettingsUseCase(
     }
 }
 
+class SetPowerHalBypassUseCase(
+    private val controlRepository: DeviceControlRepository,
+) {
+    /** true = evade the POWERHAL GPU ceiling (all apps/games); false = restore factory limiter. */
+    suspend operator fun invoke(enabled: Boolean): AppResult<Unit> =
+        controlRepository.setPowerHalBypass(enabled)
+}
+
 class StopChargeWatchUseCase(private val controlRepository: DeviceControlRepository) {
     suspend operator fun invoke(): AppResult<Unit> = controlRepository.stopChargeWatch()
 }

@@ -46,6 +46,7 @@ class ApplyProfileUseCaseTest {
         override suspend fun restoreAllStock() = result
         override suspend fun setForce120(enabled: Boolean) = result
         override suspend fun setThermalGuard(enabled: Boolean, limitC: Int) = result
+        override suspend fun setPowerHalBypass(enabled: Boolean) = result
         override suspend fun stopChargeWatch() = result
     }
 

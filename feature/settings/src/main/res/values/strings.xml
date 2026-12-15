@@ -15,6 +15,14 @@
     <string name="settings_force120_enabled_msg">120 Hz forcing enabled</string>
     <string name="settings_force120_disabled_msg">120 Hz watchdog stopped (refresh rate not restored)</string>
     <string name="settings_root_needed">Root is required for these controls.</string>
+    <string name="settings_powerhal_title">POWERHAL GPU limit (games)</string>
+    <string name="settings_powerhal_desc">MediaTek/Xiaomi per-app energy profiles can clamp the GPU when a game opens (e.g. Genshin Impact is locked to OPP 21 = 754 MHz by POWERHAL limiter 12). Evading it disables the POWERHAL GPU ceiling for every app/game, whichever game is opened. Kernel/HAL thermal limits (THERMAL_AP, PEAK_POWER, etc.) remain active. Restored with stock profile, GPU stock or factory restore.</string>
+    <string name="settings_powerhal_bypassed_info">POWERHAL GPU limits are disabled for all apps. Keep the thermal guard enabled and watch temperatures, especially at high GPU OPPs.</string>
+    <string name="settings_powerhal_toggle">Evade POWERHAL GPU limit (all games)</string>
+    <string name="settings_powerhal_enabled">Enabled</string>
+    <string name="settings_powerhal_bypassed">Evaded</string>
+    <string name="settings_powerhal_bypassed_msg">POWERHAL GPU limit evaded</string>
+    <string name="settings_powerhal_restored_msg">POWERHAL GPU limit restored</string>
 
     <string name="settings_guard_title">Thermal guard</string>
     <string name="settings_guard_desc">When the maximum core temperature (GPU/CPU/SoC) reaches the limit, stock is restored automatically and the charge watchdog is stopped.</string>
@@ -57,7 +65,7 @@
     <string name="settings_disclaimer">All changes are runtime: they are lost after reboot and never modify boot, AVB or system partitions. The thermal guard and charge watchdog help mitigate risks, but you use this app at your own responsibility.</string>
     <string name="settings_restore_stock">Restore factory values</string>
     <string name="settings_restore_title">Restore factory values</string>
-    <string name="settings_restore_message">CPU, GPU and mi_thermald will return to factory values, and the charge watchdog, thermal guard and force120 will be stopped. Continue?</string>
+    <string name="settings_restore_message">CPU, GPU and mi_thermald will return to factory values, the POWERHAL GPU limit will be re-enabled, and the charge watchdog, thermal guard and force120 will be stopped. Continue?</string>
     <string name="settings_restore_confirm">Restore</string>
     <string name="settings_stock_restored">Factory values restored</string>
 </resources>

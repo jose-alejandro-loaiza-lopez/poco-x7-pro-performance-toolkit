@@ -58,6 +58,7 @@ class SnapshotParserTest {
         gpu.present=1
         gpu.fix=$fix
         gpu.ceiling=$ceiling
+        gpu.powerhal=1
         gpu.cool=0
         gpu.max=1040000
         gpu.min=390000
@@ -108,6 +109,7 @@ class SnapshotParserTest {
         assertEquals(1040, snapshot.gpu.currentFreqKHz / 1000)
         assertEquals(87, snapshot.gpu.utilizationPercent)
         assertEquals(1040, snapshot.gpu.gedFreqKHz / 1000)
+        assertEquals(true, snapshot.gpu.powerHalLimitEnabled)
 
         assertEquals("Not charging", snapshot.battery.status)
         assertEquals(64, snapshot.battery.capacityPercent)
@@ -131,6 +133,9 @@ class SnapshotParserTest {
         val stock = parser.parse(sampleSnapshot(fix = "-1,-1", ceiling = "-1"))
         assertFalse(stock.gpu.isFixed)
         assertFalse(stock.gpu.ceilingMismatch)
+
+        val bypassed = parser.parse(sampleSnapshot().replace("gpu.powerhal=1", "gpu.powerhal=0"))
+        assertEquals(false, bypassed.gpu.powerHalLimitEnabled)
     }
 
     @Test

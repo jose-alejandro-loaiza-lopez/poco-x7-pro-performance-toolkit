@@ -7,5 +7,5 @@
     <string name="builtin_performance_name">Rendimiento</string>
     <string name="builtin_performance_desc">schedutil a máximos de hardware, QoS de MTK liberado y vigilante de carga activo.</string>
     <string name="builtin_gaming_name">Gaming</string>
-    <string name="builtin_gaming_desc">CPU al máximo, GPU fija a 1040 MHz (OPP 10), 120 Hz forzados y vigilante de carga activo.</string>
+    <string name="builtin_gaming_desc">CPU al máximo, GPU fija a 1040 MHz (OPP 10), límite POWERHAL de GPU evadido, 120 Hz forzados y vigilante de carga activo.</string>
 </resources>

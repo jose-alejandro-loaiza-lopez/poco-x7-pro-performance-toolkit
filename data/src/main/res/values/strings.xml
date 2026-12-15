@@ -7,5 +7,5 @@
     <string name="builtin_performance_name">Performance</string>
     <string name="builtin_performance_desc">schedutil at hardware maximums, MTK QoS released and charge watchdog enabled.</string>
     <string name="builtin_gaming_name">Gaming</string>
-    <string name="builtin_gaming_desc">Maximum CPU, GPU fixed at 1040 MHz (OPP 10), 120 Hz forced and charge watchdog enabled.</string>
+    <string name="builtin_gaming_desc">Maximum CPU, GPU fixed at 1040 MHz (OPP 10), POWERHAL GPU limit evaded, 120 Hz forced and charge watchdog enabled.</string>
 </resources>

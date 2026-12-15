@@ -37,6 +37,7 @@ interface DeviceControlRepository {
     suspend fun restoreAllStock(): AppResult<Unit>
     suspend fun setForce120(enabled: Boolean): AppResult<Unit>
     suspend fun setThermalGuard(enabled: Boolean, limitC: Int): AppResult<Unit>
+    suspend fun setPowerHalBypass(enabled: Boolean): AppResult<Unit>
     suspend fun stopChargeWatch(): AppResult<Unit>
 }
 

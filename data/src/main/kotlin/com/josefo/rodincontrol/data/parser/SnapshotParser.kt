@@ -72,6 +72,11 @@ class SnapshotParser {
             ceilingOppIndex = kv["gpu.ceiling"]?.toIntOrNull() ?: -1,
             coolingState = kv["gpu.cool"]?.toIntOrNull() ?: -1,
             gedFreqKHz = kv["gpu.ged"]?.toIntOrNull() ?: 0,
+            powerHalLimitEnabled = when (kv["gpu.powerhal"]) {
+                "1" -> true
+                "0" -> false
+                else -> null
+            },
         )
 
         val codename = kv["device"].orEmpty()

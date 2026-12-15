@@ -13,6 +13,7 @@ import com.josefo.rodincontrol.domain.usecase.ObserveSettingsUseCase
 import com.josefo.rodincontrol.domain.usecase.ObserveSnapshotUseCase
 import com.josefo.rodincontrol.domain.usecase.RestoreAllStockUseCase
 import com.josefo.rodincontrol.domain.usecase.SetForce120UseCase
+import com.josefo.rodincontrol.domain.usecase.SetPowerHalBypassUseCase
 import com.josefo.rodincontrol.domain.usecase.StopChargeWatchUseCase
 import com.josefo.rodincontrol.domain.usecase.UpdateGuardSettingsUseCase
 import com.josefo.rodincontrol.domain.usecase.UpdateSettingsUseCase
@@ -32,6 +33,7 @@ data class SettingsUiState(
     val settings: AppSettings = AppSettings(),
     val guardLimitDraft: Int? = null,
     val force120Busy: Boolean = false,
+    val powerHalBusy: Boolean = false,
     val guardBusy: Boolean = false,
     val watchBusy: Boolean = false,
     val confirmRestoreStock: Boolean = false,
@@ -42,6 +44,8 @@ sealed interface SettingsEvent {
     data class Error(val error: AppError) : SettingsEvent
     data object Force120Enabled : SettingsEvent
     data object Force120Disabled : SettingsEvent
+    data object PowerHalBypassed : SettingsEvent
+    data object PowerHalRestored : SettingsEvent
     data object GuardUpdated : SettingsEvent
     data object WatchStopped : SettingsEvent
     data object StockRestored : SettingsEvent
@@ -53,6 +57,7 @@ class SettingsViewModel(
     private val updateSettings: UpdateSettingsUseCase,
     private val updateGuardSettings: UpdateGuardSettingsUseCase,
     private val setForce120: SetForce120UseCase,
+    private val setPowerHalBypass: SetPowerHalBypassUseCase,
     private val stopChargeWatch: StopChargeWatchUseCase,
     private val restoreAllStock: RestoreAllStockUseCase,
 ) : ViewModel() {
@@ -135,6 +140,20 @@ class SettingsViewModel(
         }
     }
 
+    fun setPowerHalBypassEnabled(enabled: Boolean) {
+        if (_uiState.value.powerHalBusy) return
+        _uiState.update { it.copy(powerHalBusy = true) }
+        viewModelScope.launch {
+            when (val result = setPowerHalBypass(enabled)) {
+                is AppResult.Success -> _events.send(
+                    if (enabled) SettingsEvent.PowerHalBypassed else SettingsEvent.PowerHalRestored,
+                )
+                is AppResult.Failure -> _events.send(SettingsEvent.Error(result.error))
+            }
+            _uiState.update { it.copy(powerHalBusy = false) }
+        }
+    }
+
     fun stopWatch() {
         if (_uiState.value.watchBusy) return
         _uiState.update { it.copy(watchBusy = true) }
@@ -192,6 +211,7 @@ class SettingsViewModel(
             updateSettings: UpdateSettingsUseCase,
             updateGuardSettings: UpdateGuardSettingsUseCase,
             setForce120: SetForce120UseCase,
+            setPowerHalBypass: SetPowerHalBypassUseCase,
             stopChargeWatch: StopChargeWatchUseCase,
             restoreAllStock: RestoreAllStockUseCase,
         ): ViewModelProvider.Factory = viewModelFactory {
@@ -202,6 +222,7 @@ class SettingsViewModel(
                     updateSettings = updateSettings,
                     updateGuardSettings = updateGuardSettings,
                     setForce120 = setForce120,
+                    setPowerHalBypass = setPowerHalBypass,
                     stopChargeWatch = stopChargeWatch,
                     restoreAllStock = restoreAllStock,
                 )

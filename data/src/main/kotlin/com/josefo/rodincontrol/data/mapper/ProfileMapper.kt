@@ -9,9 +9,11 @@ import com.josefo.rodincontrol.core.model.Profile
 import com.josefo.rodincontrol.core.model.ThermalMode
 import kotlinx.serialization.Serializable
 
+const val PROFILES_SCHEMA_VERSION = 2
+
 @Serializable
 data class ProfilesFileDto(
-    val version: Int = 1,
+    val version: Int = PROFILES_SCHEMA_VERSION,
     val profiles: List<ProfileDto> = emptyList(),
 )
 
@@ -25,6 +27,7 @@ data class ProfileDto(
     val gpu: GpuProfileDto = GpuProfileDto(),
     val chargerWatch: Boolean = false,
     val force120: Boolean = false,
+    val bypassPowerHalGpuLimit: Boolean = false,
 )
 
 @Serializable
@@ -81,6 +84,7 @@ fun ProfileDto.toDomain(): Profile = Profile(
     ),
     chargerWatch = chargerWatch,
     force120 = force120,
+    bypassPowerHalGpuLimit = bypassPowerHalGpuLimit,
 )
 
 fun Profile.toDto(): ProfileDto = ProfileDto(
@@ -106,6 +110,7 @@ fun Profile.toDto(): ProfileDto = ProfileDto(
     ),
     chargerWatch = chargerWatch,
     force120 = force120,
+    bypassPowerHalGpuLimit = bypassPowerHalGpuLimit,
 )
 
 fun SettingsDto.toDomain(): AppSettings = AppSettings(

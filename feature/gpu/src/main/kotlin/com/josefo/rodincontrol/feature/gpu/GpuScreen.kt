@@ -27,6 +27,8 @@ import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -59,6 +61,7 @@ import com.josefo.rodincontrol.domain.usecase.ObserveSettingsUseCase
 import com.josefo.rodincontrol.domain.usecase.ObserveSnapshotUseCase
 import com.josefo.rodincontrol.domain.usecase.RestoreGpuStockUseCase
 import com.josefo.rodincontrol.domain.usecase.SetGpuOppUseCase
+import com.josefo.rodincontrol.domain.usecase.SetPowerHalBypassUseCase
 import com.josefo.rodincontrol.core.designsystem.R as DsR
 
 @Composable
@@ -68,6 +71,7 @@ fun GpuRoute(
     getGpuOpps: GetGpuOppsUseCase,
     setGpuOpp: SetGpuOppUseCase,
     restoreGpuStock: RestoreGpuStockUseCase,
+    setPowerHalBypass: SetPowerHalBypassUseCase,
     modifier: Modifier = Modifier,
 ) {
     val viewModel: GpuViewModel = viewModel(
@@ -77,6 +81,7 @@ fun GpuRoute(
             getGpuOpps = getGpuOpps,
             setGpuOpp = setGpuOpp,
             restoreGpuStock = restoreGpuStock,
+            setPowerHalBypass = setPowerHalBypass,
         ),
     )
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -89,6 +94,9 @@ fun GpuRoute(
             val message = when (event) {
                 GpuEvent.Applied -> context.getString(R.string.gpu_applied)
                 GpuEvent.StockRestored -> context.getString(R.string.gpu_stock_restored)
+                is GpuEvent.PowerHalBypassChanged -> context.getString(
+                    if (event.enabled) R.string.gpu_powerhal_bypassed_msg else R.string.gpu_powerhal_restored_msg,
+                )
                 is GpuEvent.Error -> context.getString(R.string.gpu_error, event.error.userMessage(context))
             }
             snackbarHostState.showSnackbar(message)
@@ -118,6 +126,7 @@ fun GpuRoute(
                 onSelectOpp = viewModel::selectOpp,
                 onApply = viewModel::onApplyClick,
                 onRestore = viewModel::onRestoreStockClick,
+                onPowerHalBypassChange = viewModel::setPowerHalBypassEnabled,
             )
         }
         SnackbarHost(
@@ -171,8 +180,9 @@ private fun GpuContent(
     onSelectOpp: (Int) -> Unit,
     onApply: () -> Unit,
     onRestore: () -> Unit,
+    onPowerHalBypassChange: (Boolean) -> Unit,
 ) {
-    val busy = state.applying || state.restoringStock
+    val busy = state.applying || state.restoringStock || state.powerHalBusy
     val gpu = snapshot.gpu
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -257,8 +267,13 @@ private fun GpuContent(
                 }
                 if (gpu.ceilingMismatch) {
                     Spacer(Modifier.height(10.dp))
+                    val powerHalClamping = gpu.powerHalLimitEnabled == true
                     InfoBanner(
-                        text = stringResource(R.string.gpu_ceiling_mismatch, gpu.ceilingOppIndex),
+                        text = stringResource(
+                            if (powerHalClamping) R.string.gpu_ceiling_powerhal_hint
+                            else R.string.gpu_ceiling_mismatch,
+                            gpu.ceilingOppIndex,
+                        ),
                         color = RodinPalette.Error,
                         icon = Icons.Rounded.Warning,
                     )
@@ -291,6 +306,14 @@ private fun GpuContent(
                         text = stringResource(R.string.gpu_info),
                         color = RodinPalette.Primary,
                         icon = Icons.Rounded.Info,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    GpuSwitchRow(
+                        title = stringResource(R.string.gpu_powerhal_title),
+                        description = stringResource(R.string.gpu_powerhal_desc),
+                        checked = gpu.powerHalLimitEnabled == false,
+                        enabled = !busy && gpu.powerHalLimitEnabled != null,
+                        onCheckedChange = onPowerHalBypassChange,
                     )
                     Spacer(Modifier.height(14.dp))
                     RodinButton(
@@ -329,6 +352,43 @@ private fun GpuContent(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun GpuSwitchRow(
+    title: String,
+    description: String,
+    checked: Boolean,
+    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = RodinPalette.OnSurfaceMuted,
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            enabled = enabled,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = RodinPalette.OnPrimary,
+                checkedTrackColor = RodinPalette.Primary,
+                uncheckedThumbColor = RodinPalette.OnSurfaceMuted,
+                uncheckedTrackColor = RodinPalette.SurfaceHighest,
+                uncheckedBorderColor = RodinPalette.Outline,
+            ),
+        )
     }
 }
 

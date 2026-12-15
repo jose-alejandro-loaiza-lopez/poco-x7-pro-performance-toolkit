@@ -31,6 +31,7 @@
     <string name="profiles_summary_thermal_off">mi_thermald off</string>
     <string name="profiles_badge_watch">Charge watch</string>
     <string name="profiles_badge_120hz">120 Hz</string>
+    <string name="profiles_badge_powerhal">POWERHAL evaded</string>
     <string name="profiles_json_mime">application/json</string>
     <string name="profiles_export_filename">rodin-control-profiles.json</string>
 
@@ -58,6 +59,8 @@
     <string name="editor_gpu_none">No GPU OPPs available on this device.</string>
     <string name="editor_opp_option">OPP %1$d · %2$d MHz</string>
     <string name="editor_extras_title">Extras</string>
+    <string name="editor_powerhal_title">Evade POWERHAL GPU limit (all games)</string>
+    <string name="editor_powerhal_desc">Disables the MediaTek POWERHAL GPU ceiling for every app/game so per-app game profiles (e.g. Genshin Impact at 754 MHz) cannot clamp the GPU. Kernel/HAL thermal limits stay active; restored by stock.</string>
     <string name="editor_watch_title">Charge watchdog</string>
     <string name="editor_watch_desc">Applies stock and restarts mi_thermald when the charger is connected, recovering ~90 W fast charging.</string>
     <string name="editor_force120_title">Force 120 Hz (force120)</string>

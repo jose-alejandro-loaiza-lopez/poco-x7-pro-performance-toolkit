@@ -15,6 +15,14 @@
     <string name="settings_force120_enabled_msg">120 Hz forzados activados</string>
     <string name="settings_force120_disabled_msg">Watchdog de 120 Hz detenido (la tasa de refresco no se restaura)</string>
     <string name="settings_root_needed">Se necesita root para estos controles.</string>
+    <string name="settings_powerhal_title">Límite POWERHAL de GPU (juegos)</string>
+    <string name="settings_powerhal_desc">Los perfiles de energía por app de MediaTek/Xiaomi pueden recortar la GPU al abrir un juego (p. ej. Genshin Impact queda limitado a OPP 21 = 754 MHz por el limitador 12 de POWERHAL). Evadirlo desactiva el techo de GPU de POWERHAL para todas las apps/juegos, sin importar qué juego se abra. Los límites térmicos del kernel/HAL (THERMAL_AP, PEAK_POWER, etc.) siguen activos. Se restaura con perfil stock, GPU stock o restaurar fábrica.</string>
+    <string name="settings_powerhal_bypassed_info">Los límites de GPU de POWERHAL están desactivados para todas las apps. Mantén activa la guardia térmica y vigila las temperaturas, sobre todo con OPPs de GPU altos.</string>
+    <string name="settings_powerhal_toggle">Evitar límite POWERHAL en juegos (todos)</string>
+    <string name="settings_powerhal_enabled">Activado</string>
+    <string name="settings_powerhal_bypassed">Evadido</string>
+    <string name="settings_powerhal_bypassed_msg">Límite POWERHAL de GPU evadido</string>
+    <string name="settings_powerhal_restored_msg">Límite POWERHAL de GPU restaurado</string>
 
     <string name="settings_guard_title">Guardia térmica</string>
     <string name="settings_guard_desc">Si la temperatura máxima del núcleo (GPU/CPU/SoC) alcanza el límite, se restaura stock automáticamente y se detiene el vigilante de carga.</string>
@@ -57,7 +65,7 @@
     <string name="settings_disclaimer">Todos los cambios son en runtime: se pierden al reiniciar y no modifican boot, AVB ni particiones del sistema. La guardia térmica y el vigilante de carga ayudan a mitigar riesgos, pero el uso es bajo tu responsabilidad.</string>
     <string name="settings_restore_stock">Restaurar valores de fábrica</string>
     <string name="settings_restore_title">Restaurar valores de fábrica</string>
-    <string name="settings_restore_message">CPU, GPU y mi_thermald volverán a valores de fábrica y se detendrán el vigilante de carga, la guardia térmica y force120. ¿Continuar?</string>
+    <string name="settings_restore_message">CPU, GPU y mi_thermald volverán a valores de fábrica, se reactivará el límite POWERHAL de GPU y se detendrán el vigilante de carga, la guardia térmica y force120. ¿Continuar?</string>
     <string name="settings_restore_confirm">Restaurar</string>
     <string name="settings_stock_restored">Valores de fábrica restaurados</string>
 </resources>

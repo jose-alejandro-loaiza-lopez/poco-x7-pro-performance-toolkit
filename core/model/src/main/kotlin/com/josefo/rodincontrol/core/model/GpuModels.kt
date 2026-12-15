@@ -21,6 +21,8 @@ data class GpuState(
     val ceilingOppIndex: Int = -1,
     val coolingState: Int = 0,
     val gedFreqKHz: Int = 0,
+    /** null = unknown, true = factory POWERHAL GPU limiter enabled, false = evaded. */
+    val powerHalLimitEnabled: Boolean? = null,
 ) {
     val isFixed: Boolean get() = fixedOppIndex != null
 

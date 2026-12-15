@@ -50,6 +50,7 @@ data class ProfileEditorUiState(
     val gpuOppMhz: Int? = null,
     val chargerWatch: Boolean = true,
     val force120: Boolean = false,
+    val bypassPowerHalGpuLimit: Boolean = false,
     val initialized: Boolean = false,
     val saving: Boolean = false,
     val saved: Boolean = false,
@@ -183,6 +184,7 @@ class ProfileEditorViewModel(
                 gpuOppMhz = defaultOppMhz,
                 chargerWatch = existing?.chargerWatch ?: true,
                 force120 = existing?.force120 ?: false,
+                bypassPowerHalGpuLimit = existing?.bypassPowerHalGpuLimit ?: false,
                 initialized = true,
             )
         }
@@ -249,6 +251,11 @@ class ProfileEditorViewModel(
         _uiState.update { it.copy(force120 = enabled) }
     }
 
+    fun setBypassPowerHalGpuLimit(enabled: Boolean) {
+        if (_uiState.value.saving) return
+        _uiState.update { it.copy(bypassPowerHalGpuLimit = enabled) }
+    }
+
     fun save() {
         val state = _uiState.value
         if (state.saving || !state.initialized) return
@@ -277,6 +284,7 @@ class ProfileEditorViewModel(
             ),
             chargerWatch = state.chargerWatch,
             force120 = state.force120,
+            bypassPowerHalGpuLimit = state.bypassPowerHalGpuLimit,
         )
         _uiState.update { it.copy(saving = true) }
         viewModelScope.launch {

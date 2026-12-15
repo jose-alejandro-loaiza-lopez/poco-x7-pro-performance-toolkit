@@ -58,6 +58,7 @@ import com.josefo.rodincontrol.domain.usecase.ObserveSettingsUseCase
 import com.josefo.rodincontrol.domain.usecase.ObserveSnapshotUseCase
 import com.josefo.rodincontrol.domain.usecase.RestoreAllStockUseCase
 import com.josefo.rodincontrol.domain.usecase.SetForce120UseCase
+import com.josefo.rodincontrol.domain.usecase.SetPowerHalBypassUseCase
 import com.josefo.rodincontrol.domain.usecase.StopChargeWatchUseCase
 import com.josefo.rodincontrol.domain.usecase.UpdateGuardSettingsUseCase
 import com.josefo.rodincontrol.domain.usecase.UpdateSettingsUseCase
@@ -73,6 +74,7 @@ fun SettingsRoute(
     updateSettings: UpdateSettingsUseCase,
     updateGuardSettings: UpdateGuardSettingsUseCase,
     setForce120: SetForce120UseCase,
+    setPowerHalBypass: SetPowerHalBypassUseCase,
     stopChargeWatch: StopChargeWatchUseCase,
     restoreAllStock: RestoreAllStockUseCase,
     onBack: () -> Unit,
@@ -85,6 +87,7 @@ fun SettingsRoute(
             updateSettings = updateSettings,
             updateGuardSettings = updateGuardSettings,
             setForce120 = setForce120,
+            setPowerHalBypass = setPowerHalBypass,
             stopChargeWatch = stopChargeWatch,
             restoreAllStock = restoreAllStock,
         ),
@@ -103,6 +106,8 @@ fun SettingsRoute(
                 )
                 SettingsEvent.Force120Enabled -> context.getString(R.string.settings_force120_enabled_msg)
                 SettingsEvent.Force120Disabled -> context.getString(R.string.settings_force120_disabled_msg)
+                SettingsEvent.PowerHalBypassed -> context.getString(R.string.settings_powerhal_bypassed_msg)
+                SettingsEvent.PowerHalRestored -> context.getString(R.string.settings_powerhal_restored_msg)
                 SettingsEvent.GuardUpdated -> context.getString(R.string.settings_guard_updated)
                 SettingsEvent.WatchStopped -> context.getString(R.string.settings_watch_stopped_msg)
                 SettingsEvent.StockRestored -> context.getString(R.string.settings_stock_restored)
@@ -159,6 +164,14 @@ fun SettingsRoute(
                             enabled = rootOk && !state.force120Busy,
                             onEnable = { viewModel.setForce120Enabled(true) },
                             onDisable = { viewModel.setForce120Enabled(false) },
+                        )
+                    }
+                    item {
+                        PowerHalCard(
+                            state = state,
+                            enabled = rootOk && !state.powerHalBusy &&
+                                state.snapshot?.gpu?.powerHalLimitEnabled != null,
+                            onToggle = viewModel::setPowerHalBypassEnabled,
                         )
                     }
                     item {
@@ -264,6 +277,53 @@ private fun Force120Card(
             enabled = enabled,
             loading = state.force120Busy,
             style = if (active) RodinButtonStyle.SECONDARY else RodinButtonStyle.PRIMARY,
+        )
+    }
+}
+
+@Composable
+private fun PowerHalCard(
+    state: SettingsUiState,
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
+) {
+    val limiterEnabled = state.snapshot?.gpu?.powerHalLimitEnabled
+    val bypassed = limiterEnabled == false
+    GradientCard(accent = RodinPalette.Warning) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.settings_powerhal_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            StatusPill(
+                text = when (limiterEnabled) {
+                    false -> stringResource(R.string.settings_powerhal_bypassed)
+                    true -> stringResource(R.string.settings_powerhal_enabled)
+                    null -> "—"
+                },
+                color = if (bypassed) RodinPalette.Warning else RodinPalette.OnSurfaceMuted,
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.settings_powerhal_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = RodinPalette.OnSurfaceMuted,
+        )
+        if (bypassed) {
+            Spacer(Modifier.height(10.dp))
+            InfoBanner(
+                text = stringResource(R.string.settings_powerhal_bypassed_info),
+                color = RodinPalette.Warning,
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_powerhal_toggle),
+            checked = bypassed,
+            enabled = enabled,
+            onCheckedChange = onToggle,
         )
     }
 }

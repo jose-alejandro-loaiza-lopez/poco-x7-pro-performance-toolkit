@@ -5,8 +5,10 @@ import com.josefo.rodincontrol.core.common.AppError
 import com.josefo.rodincontrol.core.common.AppResult
 import com.josefo.rodincontrol.core.common.DispatcherProvider
 import com.josefo.rodincontrol.core.common.ErrorCode
+import com.josefo.rodincontrol.core.model.BuiltInIds
 import com.josefo.rodincontrol.core.model.Profile
 import com.josefo.rodincontrol.data.R
+import com.josefo.rodincontrol.data.mapper.PROFILES_SCHEMA_VERSION
 import com.josefo.rodincontrol.data.mapper.ProfileDto
 import com.josefo.rodincontrol.data.mapper.ProfilesFileDto
 import com.josefo.rodincontrol.data.mapper.toDomain
@@ -125,7 +127,12 @@ class ProfileRepositoryImpl(
         }
         val imported = mutableListOf<Profile>()
         val ids = mutableSetOf<String>()
-        parsed.profiles.forEachIndexed { index, dto: ProfileDto ->
+        val sourceProfiles = if (parsed.version < PROFILES_SCHEMA_VERSION) {
+            migrateLegacyProfiles(parsed.profiles)
+        } else {
+            parsed.profiles
+        }
+        sourceProfiles.forEachIndexed { index, dto: ProfileDto ->
             if (dto.id.isBlank()) {
                 return@withContext AppResult.Failure(AppError(ErrorCode.INVALID_PROFILE, "EMPTY_ID_AT_$index"))
             }
@@ -166,12 +173,19 @@ class ProfileRepositoryImpl(
     private fun ensureLoadedLocked() {
         if (loaded) return
         val defaults = builtIns()
+        var migrated = false
         val loadedProfiles = runCatching {
             if (!file.exists()) {
                 null
             } else {
                 val dto = json.decodeFromString<ProfilesFileDto>(file.readText())
-                val candidates = dto.profiles.map { ProfileValidator.normalize(it.toDomain()) }
+                val sourceProfiles = if (dto.version < PROFILES_SCHEMA_VERSION) {
+                    migrated = true
+                    migrateLegacyProfiles(dto.profiles)
+                } else {
+                    dto.profiles
+                }
+                val candidates = sourceProfiles.map { ProfileValidator.normalize(it.toDomain()) }
                 val seen = mutableSetOf<String>()
                 val valid = candidates.filter { profile ->
                     profile.id.isNotBlank() && seen.add(profile.id) &&
@@ -187,12 +201,26 @@ class ProfileRepositoryImpl(
 
         if (loadedProfiles != null) {
             _profiles.value = loadedProfiles
+            if (migrated) persistLocked(loadedProfiles)
         } else {
             _profiles.value = defaults
             persistLocked(defaults)
         }
         loaded = true
     }
+
+    /**
+     * Schema v1 -> v2: the built-in Gaming profile now evades the MediaTek
+     * POWERHAL GPU ceiling so fixed GPU OPPs are not capped to 754 MHz in games.
+     */
+    private fun migrateLegacyProfiles(profiles: List<ProfileDto>): List<ProfileDto> =
+        profiles.map { dto ->
+            if (dto.builtIn && dto.id == BuiltInIds.GAMING) {
+                dto.copy(bypassPowerHalGpuLimit = true)
+            } else {
+                dto
+            }
+        }
 
     private fun persistLocked(profiles: List<Profile>): Boolean = runCatching {
         val payload = json.encodeToString(ProfilesFileDto(profiles = profiles.map { it.toDto() }))

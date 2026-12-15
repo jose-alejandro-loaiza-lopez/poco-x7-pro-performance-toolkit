@@ -21,6 +21,7 @@ GPU_C=/sys/class/thermal/cooling_device3/cur_state
 GPU_D=/sys/class/devfreq/13000000.mali
 GPU_F=/proc/gpufreqv2/fix_target_opp_index
 GPU_P=/proc/gpufreqv2/gpufreq_status
+GPU_LIMIT_TABLE=/proc/gpufreqv2/limit_table
 GPU_UTIL=/sys/kernel/ged/hal/gpu_utilization
 
 BATT_STATUS=/sys/class/power_supply/battery/status
@@ -199,6 +200,24 @@ reset_gpu_nodes() {
   echo 21 > "$GPU_C" 2>/dev/null
   echo dummy > "$GPU_D/governor" 2>/dev/null
   echo 754000000 > "$GPU_D/max_freq" 2>/dev/null
+}
+
+# ------------------------------------------------------- POWERHAL GPU limiter
+# MediaTek/Xiaomi power_app_cfg.xml applies per-app POWERHAL perf locks (e.g.
+# Genshin Impact caps the GPU at OPP 21 = 754 MHz via limiter id 12/POWERHAL).
+# The kernel debug node lets us disable just that limiter for every app/game:
+#   switch 12 0 1 -> POWERHAL ceiling disabled (c_enable=0)
+#   switch 12 1 1 -> POWERHAL ceiling restored (factory state)
+# Kernel/HAL thermal limiters (THERMAL_AP, PEAK_POWER, etc.) stay active.
+powerhal_bypass_enable() {
+  [ -w "$GPU_LIMIT_TABLE" ] || fail powerhal_unavailable
+  echo "switch 12 0 1" > "$GPU_LIMIT_TABLE" 2>/dev/null || fail powerhal_unavailable
+}
+
+powerhal_restore() {
+  if [ -w "$GPU_LIMIT_TABLE" ]; then
+    echo "switch 12 1 1" > "$GPU_LIMIT_TABLE" 2>/dev/null || true
+  fi
 }
 
 apply_gpu_opp() { # idx
@@ -594,6 +613,13 @@ print_snapshot() {
   fi
   echo "gpu.fix=$_fix"
   echo "gpu.ceiling=$(ppm_ceiling)"
+  # 1 = POWERHAL GPU limiter enabled (factory), 0 = evaded (switch 12 0 1), -1 = unknown
+  _ph=$(awk '$2=="POWERHAL" { print $6; exit }' "$GPU_LIMIT_TABLE" 2>/dev/null)
+  case "$_ph" in
+    0) echo "gpu.powerhal=0";;
+    1) echo "gpu.powerhal=1";;
+    *) echo "gpu.powerhal=-1";;
+  esac
   echo "gpu.cool=$(cat "$GPU_C" 2>/dev/null || echo -1)"
   _gmax=$(cat "$GPU_D/max_freq" 2>/dev/null || echo 0); isnum "$_gmax" || _gmax=0
   _gmin=$(cat "$GPU_D/min_freq" 2>/dev/null || echo 0); isnum "$_gmin" || _gmin=0
@@ -644,11 +670,11 @@ print_opps() {
 
 # ---------------------------------------------------------------- Commands
 cmd_profile_apply() {
-  # gov min0 max0 min4 max4 min7 max7 gpuMode oppIdx thermal releaseQos watch force120 guardOn guardLimit
-  [ $# -ge 15 ] || fail invalid_args
+  # gov min0 max0 min4 max4 min7 max7 gpuMode oppIdx thermal releaseQos watch force120 guardOn guardLimit powerhalBypass
+  [ $# -ge 16 ] || fail invalid_args
   _gov=$1; _m0=$2; _x0=$3; _m4=$4; _x4=$5; _m7=$6; _x7=$7
   _gpu_mode=$8; _opp=$9; _thermal=${10}; _release=${11}
-  _watch=${12}; _f120=${13}; _gon=${14}; _glimit=${15}
+  _watch=${12}; _f120=${13}; _gon=${14}; _glimit=${15}; _pbypass=${16}
 
   gov_available "$_gov" || fail invalid_governor
   case "$_gpu_mode" in
@@ -662,6 +688,10 @@ cmd_profile_apply() {
     *) fail invalid_gpu_mode;;
   esac
   [ -r "$GPU_F" ] || fail gpu_not_writable
+  case "$_pbypass" in 0|1) : ;; *) _pbypass=0;; esac
+  if [ "$_pbypass" = "1" ]; then
+    [ -w "$GPU_LIMIT_TABLE" ] || fail powerhal_unavailable
+  fi
 
   ensure_state_dir
   stop_watch
@@ -677,6 +707,13 @@ cmd_profile_apply() {
     reset_gpu_nodes
     echo "gpu_stock=1"
   fi
+
+  if [ "$_pbypass" = "1" ]; then
+    powerhal_bypass_enable
+  else
+    powerhal_restore
+  fi
+  echo "powerhal_bypass=$_pbypass"
 
   force120_apply "$_f120"
 
@@ -729,6 +766,7 @@ cmd_gpu_opp() {
 cmd_gpu_stock() {
   ensure_state_dir
   reset_gpu_nodes
+  powerhal_restore
   thermal_start
   echo "gpu_stock=1"
   echo "mi_thermald=$(svc_state)"
@@ -742,10 +780,28 @@ cmd_restore_all() {
   force120_stop
   cpu_stock
   reset_gpu_nodes
+  powerhal_restore
   thermal_start
   echo "gpu_stock=1"
   echo "mi_thermald=$(svc_state)"
   echo "applied=1"
+}
+
+cmd_powerhal_bypass() {
+  # 1/on  = disable POWERHAL GPU limiter for all apps/games (switch 12 0 1)
+  # 0/off = restore factory POWERHAL GPU limiter (switch 12 1 1)
+  case "${1:-}" in
+    1|on|bypass)
+      powerhal_bypass_enable
+      echo "powerhal=0"
+      ;;
+    0|off|restore)
+      [ -w "$GPU_LIMIT_TABLE" ] || fail powerhal_unavailable
+      echo "switch 12 1 1" > "$GPU_LIMIT_TABLE" 2>/dev/null || fail powerhal_unavailable
+      echo "powerhal=1"
+      ;;
+    *) fail invalid_args;;
+  esac
 }
 
 cmd_force120() {
@@ -783,13 +839,14 @@ usage() {
 Uso: rodin.sh <comando>
   snapshot
   opps
-  profile-apply <gov> <min0> <max0> <min4> <max4> <min7> <max7> <gpuMode> <oppIdx> <thermal> <releaseQos> <watch> <force120> <guardOn> <guardLimit>
+  profile-apply <gov> <min0> <max0> <min4> <max4> <min7> <max7> <gpuMode> <oppIdx> <thermal> <releaseQos> <watch> <force120> <guardOn> <guardLimit> <powerhalBypass>
   cpu-manual <gov> <min0> <max0> <min4> <max4> <min7> <max7> <thermal> <releaseQos> <watch> <guardOn> <guardLimit>
   gpu-opp <idx> <guardOn> <guardLimit>
   gpu-stock
   restore-all
   watch-stop
   guard-set <0|1> <limitC>
+  powerhal-bypass <0|1>
   force120 <start|stop|restart|status>
 EOF
 }
@@ -818,6 +875,7 @@ case "$cmd" in
   restore-all) cmd_restore_all;;
   watch-stop) cmd_watch_stop;;
   guard-set) cmd_guard_set "$@";;
+  powerhal-bypass) cmd_powerhal_bypass "$@";;
   force120) cmd_force120 "$@";;
   __watch) watch_daemon;;
   __guard) guard_daemon "${1:-72}";;

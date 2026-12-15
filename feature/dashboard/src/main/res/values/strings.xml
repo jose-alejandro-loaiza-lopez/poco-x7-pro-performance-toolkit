@@ -15,7 +15,7 @@
     <string name="dashboard_profiles_label">Quick profiles</string>
     <string name="dashboard_restore_stock">Restore stock</string>
     <string name="dashboard_restore_title">Restore factory values</string>
-    <string name="dashboard_restore_message">CPU, GPU and mi_thermald will be restored to factory values, and the charge watchdog, thermal guard and force120 will be stopped. Continue?</string>
+    <string name="dashboard_restore_message">CPU, GPU and mi_thermald will be restored to factory values, the POWERHAL GPU limit will be re-enabled, and the charge watchdog, thermal guard and force120 will be stopped. Continue?</string>
     <string name="dashboard_restore_confirm">Restore</string>
     <string name="dashboard_cpu_title">CPU · Dimensity 8400-Ultra</string>
     <string name="cluster_little">Efficiency</string>
@@ -77,6 +77,10 @@
     <string name="dashboard_batt_discharging">Discharging</string>
     <string name="dashboard_batt_full">Full</string>
     <string name="dashboard_batt_not_charging">Not charging</string>
+    <string name="dashboard_powerhal_label">POWERHAL GPU limit</string>
+    <string name="dashboard_powerhal_enabled">Enabled</string>
+    <string name="dashboard_powerhal_bypassed">Evaded</string>
+    <string name="dashboard_powerhal_unknown">—</string>
     <string name="dashboard_guard_ever_triggered">Last thermal guard trigger: %1$s</string>
     <string name="dashboard_watch_ever_triggered">Last watchdog trigger: %1$s</string>
     <string name="dashboard_gpu_opp_10">OPP 10</string>
