@@ -272,12 +272,6 @@ private fun DashboardHeader(rootOk: Boolean, onOpenSettings: () -> Unit) {
                     color = if (rootOk) RodinPalette.Success else RodinPalette.Error,
                 )
             }
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.dashboard_runtime_info),
-                style = MaterialTheme.typography.bodySmall,
-                color = RodinPalette.OnSurfaceMuted,
-            )
         }
         IconButton(onClick = onOpenSettings) {
             Icon(

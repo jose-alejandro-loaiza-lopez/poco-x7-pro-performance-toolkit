@@ -8,7 +8,7 @@
 
     <string name="onboarding_loading">Cargando…</string>
     <string name="onboarding_title">Bienvenido a Rodin Control</string>
-    <string name="onboarding_subtitle">Control en runtime de CPU, GPU, térmicos, tasas de refresco y límites POWERHAL para el POCO X7 Pro (rodin), con bootloader bloqueado y root temporal mediante CVE-2026-43499.</string>
+    <string name="onboarding_subtitle">Control en runtime de CPU, GPU, térmicos, tasas de refresco y límites POWERHAL para el POCO X7 Pro (rodin). Compatible con root temporal mediante CVE-2026-43499 y bootloader bloqueado.</string>
     <string name="onboarding_disclaimer_title">Descargo de responsabilidad</string>
     <string name="onboarding_disclaimer_body">Usas Rodin Control bajo tu propia responsabilidad. No nos hacemos responsables del uso que le des ni de daños directos o indirectos, inestabilidad, sobrecalentamiento, consumo de batería, pérdida de datos o cualquier otra consecuencia de aplicar perfiles, detener mi_thermald, evadir límites de POWERHAL o forzar la tasa de refresco.\n\nTodos los cambios son en runtime: no modifican boot, AVB ni particiones del sistema y se pierden al reiniciar. Aun así, el uso de root y de ajustes de rendimiento conlleva riesgos; usa perfiles de alto riesgo solo si entiendes lo que hacen y mantén activa la guardia térmica.</string>
     <string name="onboarding_accept_label">He leído y acepto el descargo de responsabilidad.</string>
