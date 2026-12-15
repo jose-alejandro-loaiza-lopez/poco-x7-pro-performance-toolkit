@@ -2,7 +2,7 @@
 
 **Español:** [Leer este README en español](README.md)
 
-Android application built with **Kotlin + Jetpack Compose** to control **CPU and GPU** frequencies at runtime, governors, editable profiles, forced refresh rate (60/90/120 Hz or Auto), GPU/CPU POWERHAL limit bypass, charge watchdog and thermal guard on the **POCO X7 Pro** (`rodin`, MediaTek MT6899 / Dimensity 8400-Ultra, Mali-G720 MC7), with a **locked bootloader** and temporary root (KernelSU / Magisk).
+Android application built with **Kotlin + Jetpack Compose** to control **CPU and GPU** frequencies at runtime, governors, editable profiles, forced refresh rate (60/90/120 Hz or Auto), GPU/CPU POWERHAL limit bypass, charge watchdog and thermal guard on the **POCO X7 Pro** (`rodin`, MediaTek MT6899 / Dimensity 8400-Ultra, Mali-G720 MC7), with a **locked bootloader** and **temporary root obtained via CVE-2026-43499** (KernelSU / Magisk).
 
 > **Warning:** root tool. It can raise temperatures, drain more battery and affect stability if misused. It does not modify `boot`, AVB, `dtbo` or system partitions: all CPU/GPU changes are runtime-only and are lost after reboot. Use at your own risk.
 
@@ -31,7 +31,7 @@ Android application built with **Kotlin + Jetpack Compose** to control **CPU and
 ## Requirements
 
 - POCO X7 Pro (`rodin`) running Android 16 / HyperOS 3 (the shell engine expects MT6899 nodes). Tested on a real device, including tests with **Genshin Impact** installed to validate GPU/CPU POWERHAL bypass.
-- Root via **KernelSU** or **Magisk** with a working `su` for the app.
+- Temporary root obtained via **CVE-2026-43499**, with a working `su` for the app (managed with **KernelSU** or **Magisk**), and a **locked bootloader**.
 - To build: JDK 17+ (tested with JDK 21), Android SDK with platform 36 and build-tools 36.0.0.
 
 ## Installation
@@ -246,7 +246,7 @@ The `.github/workflows/android.yml` workflow runs tests, lint and debug build on
 - GPU (`switch 12 0 1`) and CPU (`/proc/powerhal_cpu_ctrl/perfserv_freq`) POWERHAL bypass depends on `rodin` kernel nodes; if a future kernel does not expose them, the option fails with an unsupported-device notice and does not break the rest of the settings. It is runtime-only: a reboot restores the limiters.
 - At 1300 MHz GPU + maximum CPU the device gets quite hot; use 1222/1040 or `gpu stock` if you need less heat and keep the thermal guard enabled.
 - The engine is tuned for `rodin`/MT6899. On another device the app warns that it is not supported; do not use it without reviewing paths, OPP table and thermal zones.
-- Daemons (watchdog, guard, CPU bypass) die on reboot just like temporary root; the engine detects the `boot_id` change on the first command after a reboot: it removes stale PID/state, restores the original refresh settings and leaves the snapshot in stock. The app also stores `boot_id` in its settings to mark **Stock** as the active profile after a reboot. The persistent `user_preferred_refresh_rate` value is kept at its original value while forcing the rate, so the forced mode does not survive a reboot.
+- Daemons (watchdog, guard, CPU bypass) die on reboot just like temporary root obtained via CVE-2026-43499; the engine detects the `boot_id` change on the first command after a reboot: it removes stale PID/state, restores the original refresh settings and leaves the snapshot in stock. The app also stores `boot_id` in its settings to mark **Stock** as the active profile after a reboot. The persistent `user_preferred_refresh_rate` value is kept at its original value while forcing the rate, so the forced mode does not survive a reboot.
 - Forced refresh does not use a daemon: Android's preferred mode stays in memory until choosing Auto or restoring stock. If the phone is turned off with forced refresh, it returns to automatic refresh on boot; if persisted refresh settings from a previous session remain, they are restored automatically as soon as the app runs the engine with root.
 - Disabling battery optimization is optional but recommended: it prevents Android/HyperOS from restricting the app and its root management in the background. On HyperOS the Android whitelist is not enough: PowerKeeper keeps its own per-app policy (`bgControl`), and the first-run button changes it to `noRestrict` in addition to adding the app to Doze and allowing autostart (`MIUIOP 10008`). CPU/GPU changes do persist without the app open; this helps keep telemetry and app-managed processes from being cut off. The “No restrictions” status in the welcome window is only marked when both Android and HyperOS are configured.
 - `devfreq: dummy` on GPU is the normal factory state on `rodin`: the `dummy` governor does not scale the GPU on its own; the frequency is controlled by MediaTek's `gpufreqv2` driver through `fix_target_opp_index` and the OPP table. The engine writes `dummy` just like the original `gpu-core` when returning to stock.

@@ -2,6 +2,7 @@
 <resources>
     <string name="dashboard_title">Rodin Control</string>
     <string name="dashboard_device_subtitle">POCO X7 Pro · rodin</string>
+    <string name="dashboard_runtime_info">Bootloader bloqueado · Root temporal mediante CVE-2026-43499</string>
     <string name="dashboard_root_ok">Root activo</string>
     <string name="dashboard_root_missing">Sin root</string>
     <string name="dashboard_open_settings">Ajustes</string>
