@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gpu_title">GPU</string>
+    <string name="gpu_subtitle">Mali-G720 MC7 · MT6899</string>
+    <string name="gpu_loading">Leyendo estado de la GPU…</string>
+    <string name="gpu_no_root">Se necesita root para leer y cambiar las frecuencias de la GPU. Concede acceso de superusuario a Rodin Control.</string>
+    <string name="gpu_unavailable">GPU no detectada. Este kernel no expone los nodos gpufreqv2 esperados.</string>
+    <string name="gpu_no_opps">No se pudo leer la tabla OPP.</string>
+    <string name="gpu_status_title">Estado de la GPU</string>
+    <string name="gpu_fixed">Fijada OPP %1$d</string>
+    <string name="gpu_stock">Stock</string>
+    <string name="gpu_freq">Frecuencia</string>
+    <string name="gpu_util">Uso</string>
+    <string name="gpu_temp">Temp GPU</string>
+    <string name="gpu_ceiling">PPM ceiling: OPP %1$d</string>
+    <string name="gpu_ceiling_mismatch">El HAL térmico está recortando la GPU (ceiling OPP %1$d). No se pudo sostener el OPP pedido; baja el objetivo o vuelve a stock.</string>
+    <string name="gpu_cooling">Cooling: %1$d</string>
+    <string name="gpu_devfreq">devfreq: %1$s</string>
+    <string name="gpu_selection_title">OPP objetivo</string>
+    <string name="gpu_selected_value">OPP %1$d · %2$d MHz</string>
+    <string name="gpu_selection_none">Selecciona un OPP en la tabla</string>
+    <string name="gpu_info">Fijar una frecuencia de GPU detiene mi_thermald. Si el chip se calienta, el HAL térmico de MediaTek puede devolverla a 754 MHz; la tarjeta de ceiling te avisará. A 1300 MHz el consumo y el calor son altos.</string>
+    <string name="gpu_apply">Fijar GPU a %1$d MHz</string>
+    <string name="gpu_apply_generic">Fijar GPU</string>
+    <string name="gpu_restore">Restaurar GPU stock</string>
+    <string name="gpu_applied">Frecuencia de GPU aplicada</string>
+    <string name="gpu_stock_restored">GPU restaurada a stock (754 MHz + mi_thermald)</string>
+    <string name="gpu_error">Error: %1$s</string>
+    <string name="gpu_opps_title">Tabla OPP</string>
+    <string name="gpu_opp_index">OPP %1$d</string>
+    <string name="gpu_opp_mhz">%1$d MHz</string>
+    <string name="gpu_tag_max">Tope real del chip</string>
+    <string name="gpu_tag_balance">Equilibrio</string>
+    <string name="gpu_tag_stock">Tope de fábrica</string>
+    <string name="gpu_risk_title">Fijar frecuencia de GPU</string>
+    <string name="gpu_risk_message">Se detendrá mi_thermald para sostener el OPP de GPU. Esto aumenta la temperatura y el consumo, y sin el vigilante de carga la carga rápida se ralentiza. ¿Continuar?</string>
+</resources>

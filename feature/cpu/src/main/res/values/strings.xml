@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cpu_title">CPU</string>
+    <string name="cpu_subtitle">Dimensity 8400-Ultra · MT6899</string>
+    <string name="cpu_loading">Reading CPU state…</string>
+    <string name="cpu_no_root">Root is required to read and change CPU frequencies. Grant superuser access to Rodin Control.</string>
+    <string name="cpu_current_title">Current state</string>
+    <string name="cpu_current_line">%1$d MHz · max %2$d MHz</string>
+    <string name="cpu_governor_title">Governor</string>
+    <string name="cpu_governor_unavailable">No governors reported by the kernel.</string>
+    <string name="cpu_clusters_title">Limits per cluster</string>
+    <string name="cpu_range_min">Min: %1$d MHz</string>
+    <string name="cpu_range_max">Max: %1$d MHz</string>
+    <string name="cpu_range_no_freqs">This cluster did not report available frequencies.</string>
+    <string name="cpu_options_title">Apply options</string>
+    <string name="cpu_thermal_title">mi_thermald</string>
+    <string name="cpu_thermal_running_info">mi_thermald stays active: factory thermal protection is kept and the GPU is capped at 754 MHz.</string>
+    <string name="cpu_thermal_stopped_info">mi_thermald will be stopped: CPU limits are not overwritten by the factory thermal daemon, but fast charging (~90 W) slows down until the charge watchdog restarts it on charger connection.</string>
+    <string name="cpu_release_qos_title">Release MediaTek QoS (cpu_limits)</string>
+    <string name="cpu_release_qos_desc">Writes cpu_limits to hardware maximums so the thermal HAL cannot clamp scaling_max_freq to 1.2 / 2.4 / 2.4 GHz.</string>
+    <string name="cpu_watch_title">Charge watchdog</string>
+    <string name="cpu_watch_desc">If the charger is connected, applies stock and restarts mi_thermald automatically so 90 W fast charging works normally.</string>
+    <string name="cpu_apply">Apply CPU</string>
+    <string name="cpu_restore_stock">Restore stock</string>
+    <string name="cpu_applied">CPU settings applied</string>
+    <string name="cpu_stock_restored">Factory values restored</string>
+    <string name="cpu_error">Error: %1$s</string>
+    <string name="cpu_risk_title">High-risk CPU settings</string>
+    <string name="cpu_risk_message">mi_thermald will be stopped and CPU limits raised. The device may heat up and drain more battery; without the charge watchdog fast charging slows down. Continue?</string>
+</resources>

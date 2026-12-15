@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="settings_subtitle">Protections, extras and app behaviour</string>
+    <string name="settings_back">Back</string>
+    <string name="settings_loading">Loading settings…</string>
+    <string name="settings_error">Error: %1$s</string>
+
+    <string name="settings_force120_title">Force 120 Hz (force120)</string>
+    <string name="settings_force120_desc">HyperOS watchdog that keeps the display at 120 Hz through settings and props. Stopping it does not restore the refresh rate: change it in system settings or reboot.</string>
+    <string name="settings_force120_active">Active · %1$s Hz</string>
+    <string name="settings_force120_inactive">Inactive</string>
+    <string name="settings_force120_enable">Enable 120 Hz</string>
+    <string name="settings_force120_disable">Stop watchdog</string>
+    <string name="settings_force120_enabled_msg">120 Hz forcing enabled</string>
+    <string name="settings_force120_disabled_msg">120 Hz watchdog stopped (refresh rate not restored)</string>
+    <string name="settings_root_needed">Root is required for these controls.</string>
+
+    <string name="settings_guard_title">Thermal guard</string>
+    <string name="settings_guard_desc">When the maximum core temperature (GPU/CPU/SoC) reaches the limit, stock is restored automatically and the charge watchdog is stopped.</string>
+    <string name="settings_guard_toggle">Enable thermal guard</string>
+    <string name="settings_guard_limit">Limit: %1$d °C</string>
+    <string name="settings_guard_active">Active · limit %1$d °C</string>
+    <string name="settings_guard_inactive">Inactive</string>
+    <string name="settings_guard_updated">Thermal guard updated</string>
+    <string name="settings_guard_last_trigger">Last trigger: %1$s</string>
+
+    <string name="settings_watch_title">Charge watchdog</string>
+    <string name="settings_watch_desc">Restarts mi_thermald when the charger is connected, recovering ~90 W fast charging. It is enabled per profile or when applying CPU/GPU settings.</string>
+    <string name="settings_watch_active">Active</string>
+    <string name="settings_watch_inactive">Inactive</string>
+    <string name="settings_watch_charger">Charger: %1$s</string>
+    <string name="settings_watch_connected">Connected</string>
+    <string name="settings_watch_disconnected">Disconnected</string>
+    <string name="settings_watch_last_trigger">Last trigger: %1$s</string>
+    <string name="settings_watch_stop">Stop watchdog</string>
+    <string name="settings_watch_stopped_msg">Charge watchdog stopped</string>
+
+    <string name="settings_general_title">General</string>
+    <string name="settings_confirm_risk_title">Confirm high-risk profiles</string>
+    <string name="settings_confirm_risk_desc">Ask for confirmation before stopping mi_thermald or pinning the GPU.</string>
+    <string name="settings_interval_title">Telemetry interval</string>
+    <string name="settings_interval_desc">How often the dashboard refreshes root telemetry.</string>
+    <string name="settings_interval_1s">1 s</string>
+    <string name="settings_interval_2s">2 s</string>
+    <string name="settings_interval_3s">3 s</string>
+
+    <string name="settings_device_title">Device &amp; safety</string>
+    <string name="settings_device_root">Root</string>
+    <string name="settings_device_root_ok">Available</string>
+    <string name="settings_device_root_no">Unavailable</string>
+    <string name="settings_device_codename">Codename</string>
+    <string name="settings_device_supported">Supported device</string>
+    <string name="settings_yes">Yes</string>
+    <string name="settings_no">No</string>
+    <string name="settings_device_mithermald">mi_thermald</string>
+    <string name="settings_disclaimer">All changes are runtime: they are lost after reboot and never modify boot, AVB or system partitions. The thermal guard and charge watchdog help mitigate risks, but you use this app at your own responsibility.</string>
+    <string name="settings_restore_stock">Restore factory values</string>
+    <string name="settings_restore_title">Restore factory values</string>
+    <string name="settings_restore_message">CPU, GPU and mi_thermald will return to factory values, and the charge watchdog, thermal guard and force120 will be stopped. Continue?</string>
+    <string name="settings_restore_confirm">Restore</string>
+    <string name="settings_stock_restored">Factory values restored</string>
+</resources>

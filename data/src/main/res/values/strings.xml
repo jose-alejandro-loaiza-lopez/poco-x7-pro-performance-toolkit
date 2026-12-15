@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="builtin_stock_name">Stock</string>
+    <string name="builtin_stock_desc">Factory behaviour: stock governor, hardware limits and mi_thermald running.</string>
+    <string name="builtin_eco_name">Eco</string>
+    <string name="builtin_eco_desc">Caps 1.0 / 1.4 / 1.4 GHz with mi_thermald running to reduce heat and battery drain.</string>
+    <string name="builtin_performance_name">Performance</string>
+    <string name="builtin_performance_desc">schedutil at hardware maximums, MTK QoS released and charge watchdog enabled.</string>
+    <string name="builtin_gaming_name">Gaming</string>
+    <string name="builtin_gaming_desc">Maximum CPU, GPU fixed at 1040 MHz (OPP 10), 120 Hz forced and charge watchdog enabled.</string>
+</resources>

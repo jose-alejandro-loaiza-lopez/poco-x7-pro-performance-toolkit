@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_root_unavailable">Root (su) is not available on this device.</string>
+    <string name="error_root_denied">Root access was denied. Grant superuser permission to Rodin Control.</string>
+    <string name="error_script_install_failed">Could not install the embedded root engine.</string>
+    <string name="error_device_unsupported">This device or kernel is not supported (POCO X7 Pro / rodin expected).</string>
+    <string name="error_invalid_profile">The profile has invalid values.</string>
+    <string name="error_invalid_governor">The selected governor is not available on this kernel.</string>
+    <string name="error_invalid_frequency">The selected frequency is not valid.</string>
+    <string name="error_invalid_opp">The selected GPU OPP does not exist.</string>
+    <string name="error_command_failed">The root command failed. Check the logs or root state.</string>
+    <string name="error_timeout">The root command timed out.</string>
+    <string name="error_storage">Could not write local storage.</string>
+    <string name="error_unknown">Unexpected error.</string>
+
+    <string name="action_cancel">Cancel</string>
+    <string name="action_apply">Apply</string>
+    <string name="action_save">Save</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_duplicate">Duplicate</string>
+    <string name="action_retry">Retry</string>
+    <string name="common_stock">Stock</string>
+    <string name="common_high_risk">High risk</string>
+    <string name="common_built_in">Built-in</string>
+    <string name="common_modified">Edited</string>
+    <string name="common_enabled">Enabled</string>
+    <string name="common_disabled">Disabled</string>
+
+    <string name="shared_cluster_little">Efficiency</string>
+    <string name="shared_cluster_medium">Medium</string>
+    <string name="shared_cluster_big">Big</string>
+    <string name="shared_cluster_cores_little">4 cores</string>
+    <string name="shared_cluster_cores_medium">3 cores</string>
+    <string name="shared_cluster_cores_big">1 core</string>
+    <string name="shared_state_running">Running</string>
+    <string name="shared_state_stopped">Stopped</string>
+    <string name="shared_state_unknown">Unknown</string>
+    <string name="shared_thermal_running">Active</string>
+    <string name="shared_thermal_stopped">Stopped</string>
+    <string name="shared_risk_title">Apply high-risk settings</string>
+    <string name="shared_risk_message">Stopping mi_thermald or pinning the GPU can raise temperature and power draw. Without the charge watchdog, fast charging becomes slow. Continue?</string>
+</resources>

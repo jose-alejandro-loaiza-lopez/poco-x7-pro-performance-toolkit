@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cpu_title">CPU</string>
+    <string name="cpu_subtitle">Dimensity 8400-Ultra · MT6899</string>
+    <string name="cpu_loading">Leyendo estado de la CPU…</string>
+    <string name="cpu_no_root">Se necesita root para leer y cambiar las frecuencias de la CPU. Concede acceso de superusuario a Rodin Control.</string>
+    <string name="cpu_current_title">Estado actual</string>
+    <string name="cpu_current_line">%1$d MHz · tope %2$d MHz</string>
+    <string name="cpu_governor_title">Governor</string>
+    <string name="cpu_governor_unavailable">El kernel no reportó governors.</string>
+    <string name="cpu_clusters_title">Límites por clúster</string>
+    <string name="cpu_range_min">Mín: %1$d MHz</string>
+    <string name="cpu_range_max">Máx: %1$d MHz</string>
+    <string name="cpu_range_no_freqs">Este clúster no reportó frecuencias disponibles.</string>
+    <string name="cpu_options_title">Opciones de aplicación</string>
+    <string name="cpu_thermal_title">mi_thermald</string>
+    <string name="cpu_thermal_running_info">mi_thermald permanece activo: se conserva la protección térmica de fábrica y la GPU queda limitada a 754 MHz.</string>
+    <string name="cpu_thermal_stopped_info">Se detendrá mi_thermald: los topes de CPU no serán pisados por el demonio térmico de fábrica, pero la carga rápida (~90 W) se ralentiza hasta que el vigilante de carga lo reactive al conectar el cargador.</string>
+    <string name="cpu_release_qos_title">Liberar QoS de MediaTek (cpu_limits)</string>
+    <string name="cpu_release_qos_desc">Escribe cpu_limits a los máximos de hardware para que el HAL térmico no recorte scaling_max_freq a 1.2 / 2.4 / 2.4 GHz.</string>
+    <string name="cpu_watch_title">Vigilante de carga</string>
+    <string name="cpu_watch_desc">Si se conecta el cargador, aplica stock y reactiva mi_thermald automáticamente para que la carga rápida de 90 W funcione normal.</string>
+    <string name="cpu_apply">Aplicar CPU</string>
+    <string name="cpu_restore_stock">Restaurar stock</string>
+    <string name="cpu_applied">Ajustes de CPU aplicados</string>
+    <string name="cpu_stock_restored">Valores de fábrica restaurados</string>
+    <string name="cpu_error">Error: %1$s</string>
+    <string name="cpu_risk_title">Ajustes de CPU de alto riesgo</string>
+    <string name="cpu_risk_message">Se detendrá mi_thermald y se subirán los topes de CPU. El equipo puede calentarse y consumir más batería; sin el vigilante de carga la carga rápida se ralentiza. ¿Continuar?</string>
+</resources>

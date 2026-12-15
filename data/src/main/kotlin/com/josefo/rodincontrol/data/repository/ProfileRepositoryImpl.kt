@@ -1,0 +1,225 @@
+package com.josefo.rodincontrol.data.repository
+
+import android.content.Context
+import com.josefo.rodincontrol.core.common.AppError
+import com.josefo.rodincontrol.core.common.AppResult
+import com.josefo.rodincontrol.core.common.DispatcherProvider
+import com.josefo.rodincontrol.core.common.ErrorCode
+import com.josefo.rodincontrol.core.model.Profile
+import com.josefo.rodincontrol.data.R
+import com.josefo.rodincontrol.data.mapper.ProfileDto
+import com.josefo.rodincontrol.data.mapper.ProfilesFileDto
+import com.josefo.rodincontrol.data.mapper.toDomain
+import com.josefo.rodincontrol.data.mapper.toDto
+import com.josefo.rodincontrol.domain.profiles.BuiltInTexts
+import com.josefo.rodincontrol.domain.profiles.DefaultProfiles
+import com.josefo.rodincontrol.domain.profiles.ProfileValidator
+import com.josefo.rodincontrol.domain.repository.ProfileRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.io.File
+
+class ProfileRepositoryImpl(
+    private val context: Context,
+    private val dispatchers: DispatcherProvider,
+) : ProfileRepository {
+
+    private val json = Json {
+        prettyPrint = true
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
+    private val file = File(context.filesDir, FILE_NAME)
+    private val mutex = Mutex()
+    private val _profiles = MutableStateFlow<List<Profile>>(emptyList())
+    private var loaded = false
+
+    override fun observeProfiles(): Flow<List<Profile>> = flow {
+        ensureLoaded()
+        emitAll(_profiles)
+    }
+
+    override suspend fun getProfile(id: String): Profile? = withContext(dispatchers.io) {
+        ensureLoaded()
+        _profiles.value.firstOrNull { it.id == id }
+    }
+
+    override suspend fun saveProfile(profile: Profile): AppResult<Unit> = withContext(dispatchers.io) {
+        mutex.withLock {
+            ensureLoadedLocked()
+            val current = _profiles.value.toMutableList()
+            val index = current.indexOfFirst { it.id == profile.id }
+            val finalProfile = if (index >= 0) {
+                profile.copy(isBuiltIn = current[index].isBuiltIn || profile.isBuiltIn)
+            } else {
+                profile.copy(isBuiltIn = profile.isBuiltIn && builtIns().any { it.id == profile.id })
+            }
+            if (index >= 0) current[index] = finalProfile else current.add(finalProfile)
+            if (persistLocked(current)) {
+                _profiles.value = current
+                AppResult.Success(Unit)
+            } else {
+                AppResult.Failure(AppError(ErrorCode.STORAGE_ERROR, "No se pudo escribir $FILE_NAME"))
+            }
+        }
+    }
+
+    override suspend fun deleteProfile(id: String): AppResult<Unit> = withContext(dispatchers.io) {
+        mutex.withLock {
+            ensureLoadedLocked()
+            val current = _profiles.value
+            val target = current.firstOrNull { it.id == id }
+                ?: return@withLock AppResult.Success(Unit)
+            if (target.isBuiltIn) {
+                return@withLock AppResult.Failure(AppError(ErrorCode.INVALID_PROFILE, "BUILT_IN_PROFILE"))
+            }
+            val updated = current.filterNot { it.id == id }
+            if (persistLocked(updated)) {
+                _profiles.value = updated
+                AppResult.Success(Unit)
+            } else {
+                AppResult.Failure(AppError(ErrorCode.STORAGE_ERROR, "No se pudo escribir $FILE_NAME"))
+            }
+        }
+    }
+
+    override suspend fun resetBuiltIns(): AppResult<Unit> = withContext(dispatchers.io) {
+        mutex.withLock {
+            ensureLoadedLocked()
+            val custom = _profiles.value.filterNot { it.isBuiltIn }
+            val updated = builtIns() + custom
+            if (persistLocked(updated)) {
+                _profiles.value = updated
+                AppResult.Success(Unit)
+            } else {
+                AppResult.Failure(AppError(ErrorCode.STORAGE_ERROR, "No se pudo escribir $FILE_NAME"))
+            }
+        }
+    }
+
+    override suspend fun exportJson(): AppResult<String> = withContext(dispatchers.io) {
+        ensureLoaded()
+        runCatching {
+            json.encodeToString(ProfilesFileDto(profiles = _profiles.value.map { it.toDto() }))
+        }.fold(
+            onSuccess = { AppResult.Success(it) },
+            onFailure = { AppResult.Failure(AppError(ErrorCode.STORAGE_ERROR, it.message)) },
+        )
+    }
+
+    override suspend fun importJson(jsonText: String): AppResult<Int> = withContext(dispatchers.io) {
+        val parsed = runCatching {
+            json.decodeFromString<ProfilesFileDto>(jsonText)
+        }.getOrElse {
+            return@withContext AppResult.Failure(AppError(ErrorCode.INVALID_PROFILE, "INVALID_JSON"))
+        }
+        if (parsed.profiles.isEmpty()) {
+            return@withContext AppResult.Failure(AppError(ErrorCode.INVALID_PROFILE, "EMPTY_PROFILES"))
+        }
+        val imported = mutableListOf<Profile>()
+        val ids = mutableSetOf<String>()
+        parsed.profiles.forEachIndexed { index, dto: ProfileDto ->
+            if (dto.id.isBlank()) {
+                return@withContext AppResult.Failure(AppError(ErrorCode.INVALID_PROFILE, "EMPTY_ID_AT_$index"))
+            }
+            if (!ids.add(dto.id)) {
+                return@withContext AppResult.Failure(AppError(ErrorCode.INVALID_PROFILE, "DUPLICATE_ID_${dto.id}"))
+            }
+            val normalized = ProfileValidator.normalize(dto.toDomain())
+            val issues = ProfileValidator.validate(normalized)
+            if (issues.isNotEmpty()) {
+                return@withContext AppResult.Failure(
+                    AppError(ErrorCode.INVALID_PROFILE, "${dto.id}:${issues.joinToString(",") { it.name }}"),
+                )
+            }
+            imported += normalized
+        }
+        mutex.withLock {
+            ensureLoadedLocked()
+            val defaults = builtIns()
+            val merged = buildList {
+                addAll(imported)
+                defaults.forEach { builtIn ->
+                    if (none { it.id == builtIn.id }) add(builtIn)
+                }
+            }
+            if (persistLocked(merged)) {
+                _profiles.value = merged
+                AppResult.Success(imported.size)
+            } else {
+                AppResult.Failure(AppError(ErrorCode.STORAGE_ERROR, "No se pudo escribir $FILE_NAME"))
+            }
+        }
+    }
+
+    private suspend fun ensureLoaded() = withContext(dispatchers.io) {
+        mutex.withLock { ensureLoadedLocked() }
+    }
+
+    private fun ensureLoadedLocked() {
+        if (loaded) return
+        val defaults = builtIns()
+        val loadedProfiles = runCatching {
+            if (!file.exists()) {
+                null
+            } else {
+                val dto = json.decodeFromString<ProfilesFileDto>(file.readText())
+                val candidates = dto.profiles.map { ProfileValidator.normalize(it.toDomain()) }
+                val seen = mutableSetOf<String>()
+                val valid = candidates.filter { profile ->
+                    profile.id.isNotBlank() && seen.add(profile.id) &&
+                        profile.name.isNotBlank() && profile.cpu.governor.isNotBlank()
+                }
+                if (valid.isEmpty()) {
+                    null
+                } else {
+                    valid + defaults.filter { def -> valid.none { it.id == def.id } }
+                }
+            }
+        }.getOrNull()
+
+        if (loadedProfiles != null) {
+            _profiles.value = loadedProfiles
+        } else {
+            _profiles.value = defaults
+            persistLocked(defaults)
+        }
+        loaded = true
+    }
+
+    private fun persistLocked(profiles: List<Profile>): Boolean = runCatching {
+        val payload = json.encodeToString(ProfilesFileDto(profiles = profiles.map { it.toDto() }))
+        val tmp = File(context.filesDir, "$FILE_NAME.tmp")
+        tmp.writeText(payload)
+        if (file.exists()) file.delete()
+        if (!tmp.renameTo(file)) {
+            file.writeText(payload)
+            tmp.delete()
+        }
+        true
+    }.getOrDefault(false)
+
+    private fun builtIns(): List<Profile> = DefaultProfiles.builtIns(
+        BuiltInTexts(
+            stockName = context.getString(R.string.builtin_stock_name),
+            stockDescription = context.getString(R.string.builtin_stock_desc),
+            ecoName = context.getString(R.string.builtin_eco_name),
+            ecoDescription = context.getString(R.string.builtin_eco_desc),
+            performanceName = context.getString(R.string.builtin_performance_name),
+            performanceDescription = context.getString(R.string.builtin_performance_desc),
+            gamingName = context.getString(R.string.builtin_gaming_name),
+            gamingDescription = context.getString(R.string.builtin_gaming_desc),
+        ),
+    )
+
+    companion object {
+        private const val FILE_NAME = "profiles.json"
+    }
+}

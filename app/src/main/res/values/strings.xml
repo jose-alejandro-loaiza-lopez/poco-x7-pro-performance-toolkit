@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rodin Control</string>
+    <string name="nav_dashboard">Home</string>
+    <string name="nav_cpu">CPU</string>
+    <string name="nav_gpu">GPU</string>
+    <string name="nav_profiles">Profiles</string>
+</resources>

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_subtitle">Protecciones, extras y comportamiento de la app</string>
+    <string name="settings_back">Volver</string>
+    <string name="settings_loading">Cargando ajustes…</string>
+    <string name="settings_error">Error: %1$s</string>
+
+    <string name="settings_force120_title">Forzar 120 Hz (force120)</string>
+    <string name="settings_force120_desc">Watchdog de HyperOS que mantiene la pantalla a 120 Hz mediante settings y props. Al detenerlo no se restaura la tasa de refresco: cámbiala en Ajustes del sistema o reinicia.</string>
+    <string name="settings_force120_active">Activo · %1$s Hz</string>
+    <string name="settings_force120_inactive">Inactivo</string>
+    <string name="settings_force120_enable">Activar 120 Hz</string>
+    <string name="settings_force120_disable">Detener watchdog</string>
+    <string name="settings_force120_enabled_msg">120 Hz forzados activados</string>
+    <string name="settings_force120_disabled_msg">Watchdog de 120 Hz detenido (la tasa de refresco no se restaura)</string>
+    <string name="settings_root_needed">Se necesita root para estos controles.</string>
+
+    <string name="settings_guard_title">Guardia térmica</string>
+    <string name="settings_guard_desc">Si la temperatura máxima del núcleo (GPU/CPU/SoC) alcanza el límite, se restaura stock automáticamente y se detiene el vigilante de carga.</string>
+    <string name="settings_guard_toggle">Activar guardia térmica</string>
+    <string name="settings_guard_limit">Límite: %1$d °C</string>
+    <string name="settings_guard_active">Activa · límite %1$d °C</string>
+    <string name="settings_guard_inactive">Inactiva</string>
+    <string name="settings_guard_updated">Guardia térmica actualizada</string>
+    <string name="settings_guard_last_trigger">Último disparo: %1$s</string>
+
+    <string name="settings_watch_title">Vigilante de carga</string>
+    <string name="settings_watch_desc">Reactiva mi_thermald al conectar el cargador para recuperar la carga rápida (~90 W). Se activa por perfil o al aplicar ajustes de CPU/GPU.</string>
+    <string name="settings_watch_active">Activo</string>
+    <string name="settings_watch_inactive">Inactivo</string>
+    <string name="settings_watch_charger">Cargador: %1$s</string>
+    <string name="settings_watch_connected">Conectado</string>
+    <string name="settings_watch_disconnected">Desconectado</string>
+    <string name="settings_watch_last_trigger">Último disparo: %1$s</string>
+    <string name="settings_watch_stop">Detener vigilante</string>
+    <string name="settings_watch_stopped_msg">Vigilante de carga detenido</string>
+
+    <string name="settings_general_title">General</string>
+    <string name="settings_confirm_risk_title">Confirmar perfiles de alto riesgo</string>
+    <string name="settings_confirm_risk_desc">Pide confirmación antes de detener mi_thermald o fijar la GPU.</string>
+    <string name="settings_interval_title">Intervalo de monitoreo</string>
+    <string name="settings_interval_desc">Cada cuánto se actualiza la telemetría root en el dashboard.</string>
+    <string name="settings_interval_1s">1 s</string>
+    <string name="settings_interval_2s">2 s</string>
+    <string name="settings_interval_3s">3 s</string>
+
+    <string name="settings_device_title">Dispositivo y seguridad</string>
+    <string name="settings_device_root">Root</string>
+    <string name="settings_device_root_ok">Disponible</string>
+    <string name="settings_device_root_no">No disponible</string>
+    <string name="settings_device_codename">Código</string>
+    <string name="settings_device_supported">Dispositivo compatible</string>
+    <string name="settings_yes">Sí</string>
+    <string name="settings_no">No</string>
+    <string name="settings_device_mithermald">mi_thermald</string>
+    <string name="settings_disclaimer">Todos los cambios son en runtime: se pierden al reiniciar y no modifican boot, AVB ni particiones del sistema. La guardia térmica y el vigilante de carga ayudan a mitigar riesgos, pero el uso es bajo tu responsabilidad.</string>
+    <string name="settings_restore_stock">Restaurar valores de fábrica</string>
+    <string name="settings_restore_title">Restaurar valores de fábrica</string>
+    <string name="settings_restore_message">CPU, GPU y mi_thermald volverán a valores de fábrica y se detendrán el vigilante de carga, la guardia térmica y force120. ¿Continuar?</string>
+    <string name="settings_restore_confirm">Restaurar</string>
+    <string name="settings_stock_restored">Valores de fábrica restaurados</string>
+</resources>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_root_unavailable">Root (su) no está disponible en este dispositivo.</string>
+    <string name="error_root_denied">Acceso root denegado. Concede permiso de superusuario a Rodin Control.</string>
+    <string name="error_script_install_failed">No se pudo instalar el motor root embebido.</string>
+    <string name="error_device_unsupported">Dispositivo o kernel no compatible (se espera POCO X7 Pro / rodin).</string>
+    <string name="error_invalid_profile">El perfil tiene valores inválidos.</string>
+    <string name="error_invalid_governor">El governor seleccionado no está disponible en este kernel.</string>
+    <string name="error_invalid_frequency">La frecuencia seleccionada no es válida.</string>
+    <string name="error_invalid_opp">El OPP de GPU seleccionado no existe.</string>
+    <string name="error_command_failed">El comando root falló. Revisa los logs o el estado de root.</string>
+    <string name="error_timeout">El comando root excedió el tiempo límite.</string>
+    <string name="error_storage">No se pudo escribir el almacenamiento local.</string>
+    <string name="error_unknown">Error inesperado.</string>
+
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_apply">Aplicar</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_edit">Editar</string>
+    <string name="action_duplicate">Duplicar</string>
+    <string name="action_retry">Reintentar</string>
+    <string name="common_stock">Stock</string>
+    <string name="common_high_risk">Alto riesgo</string>
+    <string name="common_built_in">Integrado</string>
+    <string name="common_modified">Editado</string>
+    <string name="common_enabled">Activado</string>
+    <string name="common_disabled">Desactivado</string>
+
+    <string name="shared_cluster_little">Eficiencia</string>
+    <string name="shared_cluster_medium">Medio</string>
+    <string name="shared_cluster_big">Grande</string>
+    <string name="shared_cluster_cores_little">4 núcleos</string>
+    <string name="shared_cluster_cores_medium">3 núcleos</string>
+    <string name="shared_cluster_cores_big">1 núcleo</string>
+    <string name="shared_state_running">Activo</string>
+    <string name="shared_state_stopped">Detenido</string>
+    <string name="shared_state_unknown">Desconocido</string>
+    <string name="shared_thermal_running">Activo</string>
+    <string name="shared_thermal_stopped">Detenido</string>
+    <string name="shared_risk_title">Aplicar ajustes de alto riesgo</string>
+    <string name="shared_risk_message">Detener mi_thermald o fijar la GPU puede aumentar la temperatura y el consumo. Sin el vigilante de carga, la carga rápida se ralentiza. ¿Continuar?</string>
+</resources>
