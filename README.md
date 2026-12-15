@@ -1,5 +1,7 @@
 # Rodin Control
 
+**English:** Root performance toolkit for **POCO X7 Pro (`rodin`, MediaTek Dimensity 8400 / Mali-G720)** — runtime CPU/GPU frequency and governor tuning, editable profiles, Auto/60/90/120 Hz refresh forcing, POWERHAL GPU/CPU bypass, thermal guard, charge watchdog and HyperOS battery setup. Runtime-only, KernelSU/Magisk, Android 16.
+
 Aplicación Android **Kotlin + Jetpack Compose** para controlar en runtime las frecuencias de **CPU y GPU**, governors, perfiles editables, tasa de refresco forzada (60/90/120 Hz o Auto), bypass de límites POWERHAL de GPU y CPU, vigilante de carga y guardia térmica en el **POCO X7 Pro** (`rodin`, MediaTek MT6899 / Dimensity 8400-Ultra, Mali-G720 MC7), con **bootloader bloqueado** y root temporal (KernelSU / Magisk).
 
 > **Aviso:** herramienta para root. Puede subir temperaturas, consumir más batería y afectar la estabilidad si se usa mal. No modifica `boot`, AVB, `dtbo` ni particiones del sistema: todos los cambios de CPU/GPU son en runtime y se pierden al reiniciar. Úsala bajo tu responsabilidad.
