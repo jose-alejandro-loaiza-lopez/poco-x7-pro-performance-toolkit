@@ -30,9 +30,19 @@ Aplicación Android **Kotlin + Jetpack Compose** para controlar en runtime las f
 
 ## Requisitos
 
-- POCO X7 Pro (`rodin`) con Android 16 / HyperOS 3 (el motor shell espera los nodos de MT6899). Probado en dispositivo real, incluidas pruebas con **Genshin Impact** instalado para validar la evasión de POWERHAL GPU/CPU.
+- POCO X7 Pro (`rodin`) con Android 16 / HyperOS 3 (el motor shell espera los nodos de MT6899).
 - Root con `su` funcional para la app (gestionado con **KernelSU** o **Magisk**). Compatible tanto con root normal/bootloader desbloqueado como con **root temporal mediante CVE-2026-43499 y bootloader bloqueado**.
 - Para compilar: JDK 17+ (probado con JDK 21), Android SDK con platform 36 y build-tools 36.0.0.
+
+### Software probado en dispositivo real
+
+Probado en un **POCO X7 Pro global** (`rodin`, modelo `2412DPC0AG`), con **Genshin Impact** instalado para validar la evasión de POWERHAL GPU/CPU:
+
+- **Android:** 16 (SDK 36, parche de seguridad `2026-08-01`)
+- **HyperOS:** 3.0 (`OS3.0.302.0.WOJMIXM`, build `BP2A.250605.031.A3`)
+- **Kernel:** `6.6.118-android15-8-ge56cf6b09cca-ab15511674-4k` (`#1 SMP PREEMPT Thu May 28 07:48:46 UTC 2026 aarch64`)
+- **Impresión digital de compilación:** `POCO/rodin_global/rodin:16/BP2A.250605.031.A3/OS3.0.302.0.WOJMIXM:user/release-keys`
+- **Estado del dispositivo:** bootloader bloqueado (`ro.boot.flash.locked=1`), verified boot `green`; root temporal mediante **CVE-2026-43499** con **ReSukiSU** (`com.resukisu.resukisu`).
 
 ## Instalación
 

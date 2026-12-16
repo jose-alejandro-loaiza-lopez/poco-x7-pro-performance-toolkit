@@ -30,9 +30,19 @@ Android application built with **Kotlin + Jetpack Compose** to control **CPU and
 
 ## Requirements
 
-- POCO X7 Pro (`rodin`) running Android 16 / HyperOS 3 (the shell engine expects MT6899 nodes). Tested on a real device, including tests with **Genshin Impact** installed to validate GPU/CPU POWERHAL bypass.
+- POCO X7 Pro (`rodin`) running Android 16 / HyperOS 3 (the shell engine expects MT6899 nodes).
 - Root with a working `su` for the app (managed with **KernelSU** or **Magisk**). Compatible with both standard root/unlocked bootloader and **temporary root via CVE-2026-43499 with a locked bootloader**.
 - To build: JDK 17+ (tested with JDK 21), Android SDK with platform 36 and build-tools 36.0.0.
+
+### Tested device software
+
+Tested on a real **POCO X7 Pro Global** (`rodin`, model `2412DPC0AG`), with **Genshin Impact** installed to validate GPU/CPU POWERHAL bypass:
+
+- **Android:** 16 (SDK 36, security patch `2026-08-01`)
+- **HyperOS:** 3.0 (`OS3.0.302.0.WOJMIXM`, build `BP2A.250605.031.A3`)
+- **Kernel:** `6.6.118-android15-8-ge56cf6b09cca-ab15511674-4k` (`#1 SMP PREEMPT Thu May 28 07:48:46 UTC 2026 aarch64`)
+- **Build fingerprint:** `POCO/rodin_global/rodin:16/BP2A.250605.031.A3/OS3.0.302.0.WOJMIXM:user/release-keys`
+- **Device state:** locked bootloader (`ro.boot.flash.locked=1`), verified boot `green`; temporary root via **CVE-2026-43499** with **ReSukiSU** (`com.resukisu.resukisu`).
 
 ## Installation
 
