@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BatterySaver
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Checkbox
@@ -46,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.josefo.rodincontrol.R
 import com.josefo.rodincontrol.core.common.AppResult
+import com.josefo.rodincontrol.core.designsystem.ConfirmDialog
 import com.josefo.rodincontrol.core.designsystem.GradientCard
 import com.josefo.rodincontrol.core.designsystem.InfoBanner
 import com.josefo.rodincontrol.core.designsystem.LoadingState
@@ -79,6 +81,9 @@ fun RodinRoot(container: AppContainer) {
                 onDisableBatteryOptimization = {
                     container.ignoreBatteryOptimization(context.packageName)
                 },
+                onApplyHyperosGameTweak = {
+                    container.setHyperosGameTweak(true)
+                },
                 onComplete = {
                     container.updateSettings { it.copy(onboardingCompleted = true) }
                 },
@@ -92,6 +97,7 @@ fun RodinRoot(container: AppContainer) {
 fun OnboardingScreen(
     packageName: String,
     onDisableBatteryOptimization: suspend () -> AppResult<Unit>,
+    onApplyHyperosGameTweak: suspend () -> AppResult<Unit>,
     onComplete: suspend () -> AppResult<AppSettings>,
     modifier: Modifier = Modifier,
 ) {
@@ -111,6 +117,12 @@ fun OnboardingScreen(
     }
     var batteryBusy by remember { mutableStateOf(false) }
     var batteryError by remember { mutableStateOf<String?>(null) }
+    var hyperosApplied by remember {
+        mutableStateOf(isHyperosGameTweakApplied(context))
+    }
+    var hyperosBusy by remember { mutableStateOf(false) }
+    var hyperosError by remember { mutableStateOf<String?>(null) }
+    var showHyperosConfirm by remember { mutableStateOf(false) }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { innerPadding ->
         LazyColumn(
@@ -245,6 +257,70 @@ fun OnboardingScreen(
                 }
             }
 
+            if (hyperOsDevice) {
+                item {
+                    GradientCard(accent = RodinPalette.Secondary) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Rounded.Speed,
+                                contentDescription = null,
+                                tint = RodinPalette.Secondary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.onboarding_hyperos_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = RodinPalette.OnSurface,
+                                modifier = Modifier.weight(1f),
+                            )
+                            StatusPill(
+                                text = stringResource(
+                                    if (hyperosApplied) R.string.onboarding_hyperos_status_applied
+                                    else R.string.onboarding_hyperos_status_recommended,
+                                ),
+                                color = if (hyperosApplied) RodinPalette.Success else RodinPalette.Warning,
+                            )
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = stringResource(R.string.onboarding_hyperos_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = RodinPalette.OnSurfaceMuted,
+                        )
+                        if (hyperosApplied) {
+                            Spacer(Modifier.height(10.dp))
+                            InfoBanner(
+                                text = stringResource(R.string.onboarding_hyperos_applied),
+                                color = RodinPalette.Success,
+                                icon = Icons.Rounded.CheckCircle,
+                            )
+                        } else {
+                            hyperosError?.let { message ->
+                                Spacer(Modifier.height(10.dp))
+                                InfoBanner(
+                                    text = stringResource(R.string.onboarding_hyperos_error, message),
+                                    color = RodinPalette.Error,
+                                    icon = Icons.Rounded.Warning,
+                                )
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            RodinButton(
+                                text = stringResource(R.string.onboarding_hyperos_button),
+                                onClick = {
+                                    if (!hyperosBusy && !finishing) showHyperosConfirm = true
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                enabled = !finishing,
+                                loading = hyperosBusy,
+                                icon = Icons.Rounded.Speed,
+                                style = RodinButtonStyle.SECONDARY,
+                            )
+                        }
+                    }
+                }
+            }
+
             item {
                 GradientCard {
                     Row(
@@ -307,7 +383,41 @@ fun OnboardingScreen(
             }
         }
     }
+
+    if (showHyperosConfirm) {
+        ConfirmDialog(
+            title = stringResource(R.string.onboarding_hyperos_confirm_title),
+            message = stringResource(R.string.onboarding_hyperos_confirm_message),
+            confirmText = stringResource(R.string.onboarding_hyperos_confirm_apply),
+            dismissText = stringResource(com.josefo.rodincontrol.core.designsystem.R.string.action_cancel),
+            onConfirm = {
+                showHyperosConfirm = false
+                if (!hyperosBusy && !finishing) {
+                    hyperosBusy = true
+                    hyperosError = null
+                    scope.launch {
+                        when (val result = onApplyHyperosGameTweak()) {
+                            is AppResult.Success -> hyperosApplied = true
+                            is AppResult.Failure -> {
+                                hyperosError = result.error.userMessage(context)
+                            }
+                        }
+                        hyperosBusy = false
+                    }
+                }
+            },
+            onDismiss = { showHyperosConfirm = false },
+            destructive = true,
+        )
+    }
 }
+
+private fun isHyperosGameTweakApplied(context: Context): Boolean = runCatching {
+    Settings.Secure.getString(
+        context.contentResolver,
+        "privacy_status_com.miui.powerkeeper",
+    ) == "0"
+}.getOrDefault(false)
 
 private fun isHyperOsDevice(context: Context): Boolean = runCatching {
     context.packageManager.getPackageInfo("com.miui.powerkeeper", 0)

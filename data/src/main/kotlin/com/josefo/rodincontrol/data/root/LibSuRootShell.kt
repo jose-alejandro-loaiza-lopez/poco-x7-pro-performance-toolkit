@@ -208,6 +208,7 @@ internal val ALLOWED_ENGINE_COMMANDS: Set<String> = setOf(
     "powerhal-cpu-bypass",
     "watch-stop",
     "battery-optimization-ignore",
+    "hyperos-game-tweak",
 )
 
 internal fun shellQuote(value: String): String = "'" + value.replace("'", "'\\''") + "'"

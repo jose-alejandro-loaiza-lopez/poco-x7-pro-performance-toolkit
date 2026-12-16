@@ -166,6 +166,7 @@ fun RodinNavHost(container: AppContainer) {
                     setPowerHalBypass = container.setPowerHalBypass,
                     setPowerHalCpuBypass = container.setPowerHalCpuBypass,
                     stopChargeWatch = container.stopChargeWatch,
+                    setHyperosGameTweak = container.setHyperosGameTweak,
                     restoreAllStock = container.restoreAllStock,
                     onBack = { navController.popBackStack() },
                 )

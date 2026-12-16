@@ -13,6 +13,7 @@ import com.josefo.rodincontrol.core.model.RefreshRates
 import com.josefo.rodincontrol.domain.usecase.ObserveSettingsUseCase
 import com.josefo.rodincontrol.domain.usecase.ObserveSnapshotUseCase
 import com.josefo.rodincontrol.domain.usecase.RestoreAllStockUseCase
+import com.josefo.rodincontrol.domain.usecase.SetHyperosGameTweakUseCase
 import com.josefo.rodincontrol.domain.usecase.SetPowerHalBypassUseCase
 import com.josefo.rodincontrol.domain.usecase.SetPowerHalCpuBypassUseCase
 import com.josefo.rodincontrol.domain.usecase.SetRefreshRateUseCase
@@ -39,6 +40,8 @@ data class SettingsUiState(
     val powerHalCpuBusy: Boolean = false,
     val guardBusy: Boolean = false,
     val watchBusy: Boolean = false,
+    /** null = idle, true = applying HyperOS tweak, false = restoring it. */
+    val hyperosAction: Boolean? = null,
     val confirmRestoreStock: Boolean = false,
     val restoringStock: Boolean = false,
 )
@@ -52,6 +55,8 @@ sealed interface SettingsEvent {
     data object PowerHalCpuRestored : SettingsEvent
     data object GuardUpdated : SettingsEvent
     data object WatchStopped : SettingsEvent
+    data object HyperosTweakApplied : SettingsEvent
+    data object HyperosTweakRestored : SettingsEvent
     data object StockRestored : SettingsEvent
     data object LanguageChanged : SettingsEvent
 }
@@ -65,6 +70,7 @@ class SettingsViewModel(
     private val setPowerHalBypass: SetPowerHalBypassUseCase,
     private val setPowerHalCpuBypass: SetPowerHalCpuBypassUseCase,
     private val stopChargeWatch: StopChargeWatchUseCase,
+    private val setHyperosGameTweak: SetHyperosGameTweakUseCase,
     private val restoreAllStock: RestoreAllStockUseCase,
 ) : ViewModel() {
 
@@ -192,6 +198,25 @@ class SettingsViewModel(
         }
     }
 
+    fun applyHyperosTweak() = runHyperosAction(true)
+
+    fun restoreHyperosTweak() = runHyperosAction(false)
+
+    private fun runHyperosAction(apply: Boolean) {
+        if (_uiState.value.hyperosAction != null) return
+        _uiState.update { it.copy(hyperosAction = apply) }
+        viewModelScope.launch {
+            val result = setHyperosGameTweak(apply)
+            when (result) {
+                is AppResult.Success -> _events.send(
+                    if (apply) SettingsEvent.HyperosTweakApplied else SettingsEvent.HyperosTweakRestored,
+                )
+                is AppResult.Failure -> _events.send(SettingsEvent.Error(result.error))
+            }
+            _uiState.update { it.copy(hyperosAction = null) }
+        }
+    }
+
     fun setConfirmHighRisk(enabled: Boolean) {
         viewModelScope.launch {
             val result = updateSettings { it.copy(confirmHighRisk = enabled) }
@@ -251,6 +276,7 @@ class SettingsViewModel(
             setPowerHalBypass: SetPowerHalBypassUseCase,
             setPowerHalCpuBypass: SetPowerHalCpuBypassUseCase,
             stopChargeWatch: StopChargeWatchUseCase,
+            setHyperosGameTweak: SetHyperosGameTweakUseCase,
             restoreAllStock: RestoreAllStockUseCase,
         ): ViewModelProvider.Factory = viewModelFactory {
             initializer {
@@ -263,6 +289,7 @@ class SettingsViewModel(
                     setPowerHalBypass = setPowerHalBypass,
                     setPowerHalCpuBypass = setPowerHalCpuBypass,
                     stopChargeWatch = stopChargeWatch,
+                    setHyperosGameTweak = setHyperosGameTweak,
                     restoreAllStock = restoreAllStock,
                 )
             }

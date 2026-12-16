@@ -19,6 +19,16 @@
     <string name="onboarding_battery_unrestricted">Battery optimization is disabled on Android and HyperOS for this app.</string>
     <string name="onboarding_battery_button">Disable battery optimization</string>
     <string name="onboarding_battery_error">Could not disable battery optimization: %1$s</string>
+    <string name="onboarding_hyperos_title">HyperOS game tweak (120 fps)</string>
+    <string name="onboarding_hyperos_desc">On HyperOS, Battery and performance can limit the list of games that HyperOS caps (such as Clash of Clans) to 60 fps. For 120 fps, it is recommended to revoke the Battery and performance authorization, clear its data and uninstall Joyose (user 0). Applying it closes open games and, at the end, re-enables Wild Boost in Game Turbo. This can increase heat and battery drain; the authorization and Joyose can be restored in Settings.</string>
+    <string name="onboarding_hyperos_status_recommended">Recommended</string>
+    <string name="onboarding_hyperos_status_applied">Applied</string>
+    <string name="onboarding_hyperos_applied">HyperOS tweak applied: open games closed, authorization revoked, Battery and performance data cleared, Joyose uninstalled if present and Wild Boost re-enabled.</string>
+    <string name="onboarding_hyperos_button">Apply HyperOS tweak</string>
+    <string name="onboarding_hyperos_error">Could not apply the HyperOS tweak: %1$s</string>
+    <string name="onboarding_hyperos_confirm_title">Apply HyperOS tweak</string>
+    <string name="onboarding_hyperos_confirm_message">Open games will be closed, the Battery and performance authorization revoked, its data cleared, Joyose uninstalled for user 0 and Wild Boost re-enabled in Game Turbo. It can unlock 120 fps in compatible games, but may also increase heat and battery drain. Continue?</string>
+    <string name="onboarding_hyperos_confirm_apply">Apply</string>
     <string name="onboarding_complete_error">Could not save: %1$s</string>
     <string name="onboarding_continue">Accept and continue</string>
 </resources>

@@ -102,6 +102,9 @@ class DeviceControlRepositoryImpl(
     override suspend fun ignoreBatteryOptimization(packageName: String): AppResult<Unit> =
         run("battery-optimization-ignore", packageName)
 
+    override suspend fun setHyperosGameTweak(enabled: Boolean): AppResult<Unit> =
+        run("hyperos-game-tweak", if (enabled) "1" else "0")
+
     private suspend fun run(vararg args: String): AppResult<Unit> = withContext(dispatchers.io) {
         when (val result = rootShell.exec(*args)) {
             is AppResult.Failure -> result

@@ -22,6 +22,7 @@ class RootShellHardeningTest {
     fun `engine command allowlist rejects unknown or daemon commands`() {
         assertTrue(ALLOWED_ENGINE_COMMANDS.contains("snapshot"))
         assertTrue(ALLOWED_ENGINE_COMMANDS.contains("battery-optimization-ignore"))
+        assertTrue(ALLOWED_ENGINE_COMMANDS.contains("hyperos-game-tweak"))
         assertFalse(ALLOWED_ENGINE_COMMANDS.contains("sh"))
         assertFalse(ALLOWED_ENGINE_COMMANDS.contains("__watch"))
         assertFalse(ALLOWED_ENGINE_COMMANDS.contains("usage"))

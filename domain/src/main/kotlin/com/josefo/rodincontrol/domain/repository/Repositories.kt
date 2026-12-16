@@ -41,6 +41,7 @@ interface DeviceControlRepository {
     suspend fun setPowerHalCpuBypass(enabled: Boolean): AppResult<Unit>
     suspend fun stopChargeWatch(): AppResult<Unit>
     suspend fun ignoreBatteryOptimization(packageName: String): AppResult<Unit>
+    suspend fun setHyperosGameTweak(enabled: Boolean): AppResult<Unit>
 }
 
 interface ProfileRepository {

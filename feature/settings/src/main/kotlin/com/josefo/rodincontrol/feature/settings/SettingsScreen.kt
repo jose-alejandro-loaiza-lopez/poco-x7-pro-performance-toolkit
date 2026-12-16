@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,7 +37,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -63,6 +67,7 @@ import com.josefo.rodincontrol.core.model.ServiceState
 import com.josefo.rodincontrol.domain.usecase.ObserveSettingsUseCase
 import com.josefo.rodincontrol.domain.usecase.ObserveSnapshotUseCase
 import com.josefo.rodincontrol.domain.usecase.RestoreAllStockUseCase
+import com.josefo.rodincontrol.domain.usecase.SetHyperosGameTweakUseCase
 import com.josefo.rodincontrol.domain.usecase.SetPowerHalBypassUseCase
 import com.josefo.rodincontrol.domain.usecase.SetPowerHalCpuBypassUseCase
 import com.josefo.rodincontrol.domain.usecase.SetRefreshRateUseCase
@@ -84,6 +89,7 @@ fun SettingsRoute(
     setPowerHalBypass: SetPowerHalBypassUseCase,
     setPowerHalCpuBypass: SetPowerHalCpuBypassUseCase,
     stopChargeWatch: StopChargeWatchUseCase,
+    setHyperosGameTweak: SetHyperosGameTweakUseCase,
     restoreAllStock: RestoreAllStockUseCase,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -98,6 +104,7 @@ fun SettingsRoute(
             setPowerHalBypass = setPowerHalBypass,
             setPowerHalCpuBypass = setPowerHalCpuBypass,
             stopChargeWatch = stopChargeWatch,
+            setHyperosGameTweak = setHyperosGameTweak,
             restoreAllStock = restoreAllStock,
         ),
     )
@@ -105,6 +112,13 @@ fun SettingsRoute(
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
+    val hyperOsDevice = remember(context) {
+        runCatching {
+            context.packageManager.getPackageInfo("com.miui.powerkeeper", 0)
+            true
+        }.getOrDefault(false)
+    }
+    var confirmHyperos by remember { mutableStateOf(false) }
     OnLifecycleStart(onStart = viewModel::startObserving, onStop = viewModel::stopObserving)
 
     LaunchedEffect(viewModel) {
@@ -127,6 +141,8 @@ fun SettingsRoute(
                 SettingsEvent.PowerHalCpuRestored -> context.getString(R.string.settings_powerhal_cpu_restored_msg)
                 SettingsEvent.GuardUpdated -> context.getString(R.string.settings_guard_updated)
                 SettingsEvent.WatchStopped -> context.getString(R.string.settings_watch_stopped_msg)
+                SettingsEvent.HyperosTweakApplied -> context.getString(R.string.settings_hyperos_applied_msg)
+                SettingsEvent.HyperosTweakRestored -> context.getString(R.string.settings_hyperos_restored_msg)
                 SettingsEvent.StockRestored -> context.getString(R.string.settings_stock_restored)
                 SettingsEvent.LanguageChanged -> return@collect
             }
@@ -214,6 +230,18 @@ fun SettingsRoute(
                             onStop = viewModel::stopWatch,
                         )
                     }
+                    if (hyperOsDevice) {
+                        item {
+                            HyperosGameCard(
+                                state = state,
+                                rootOk = rootOk,
+                                onApply = {
+                                    if (state.hyperosAction == null) confirmHyperos = true
+                                },
+                                onRestore = viewModel::restoreHyperosTweak,
+                            )
+                        }
+                    }
                     item {
                         GeneralCard(
                             state = state,
@@ -257,6 +285,72 @@ fun SettingsRoute(
             dismissText = stringResource(DsR.string.action_cancel),
             onConfirm = viewModel::confirmRestoreStock,
             onDismiss = viewModel::dismissRestoreDialog,
+        )
+    }
+    if (confirmHyperos) {
+        ConfirmDialog(
+            title = stringResource(R.string.settings_hyperos_confirm_title),
+            message = stringResource(R.string.settings_hyperos_confirm_message),
+            confirmText = stringResource(R.string.settings_hyperos_confirm_apply),
+            dismissText = stringResource(DsR.string.action_cancel),
+            onConfirm = {
+                confirmHyperos = false
+                viewModel.applyHyperosTweak()
+            },
+            onDismiss = { confirmHyperos = false },
+            destructive = true,
+        )
+    }
+}
+
+@Composable
+private fun HyperosGameCard(
+    state: SettingsUiState,
+    rootOk: Boolean,
+    onApply: () -> Unit,
+    onRestore: () -> Unit,
+) {
+    val busy = state.hyperosAction != null
+    GradientCard(accent = RodinPalette.Secondary) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = Icons.Rounded.Speed,
+                contentDescription = null,
+                tint = RodinPalette.Secondary,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = stringResource(R.string.settings_hyperos_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = RodinPalette.OnSurface,
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.settings_hyperos_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = RodinPalette.OnSurfaceMuted,
+        )
+        Spacer(Modifier.height(12.dp))
+        RodinButton(
+            text = stringResource(R.string.settings_hyperos_apply),
+            onClick = onApply,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = rootOk && !busy,
+            loading = state.hyperosAction == true,
+            icon = Icons.Rounded.Speed,
+            style = RodinButtonStyle.SECONDARY,
+        )
+        Spacer(Modifier.height(10.dp))
+        RodinButton(
+            text = stringResource(R.string.settings_hyperos_restore),
+            onClick = onRestore,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = rootOk && !busy,
+            loading = state.hyperosAction == false,
+            icon = Icons.Rounded.Restore,
+            style = RodinButtonStyle.SECONDARY,
         )
     }
 }

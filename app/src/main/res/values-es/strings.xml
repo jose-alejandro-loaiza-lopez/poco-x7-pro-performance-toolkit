@@ -19,6 +19,16 @@
     <string name="onboarding_battery_unrestricted">La optimización de batería está desactivada en Android y HyperOS para esta app.</string>
     <string name="onboarding_battery_button">Desactivar optimización de batería</string>
     <string name="onboarding_battery_error">No se pudo desactivar la optimización de batería: %1$s</string>
+    <string name="onboarding_hyperos_title">Ajuste HyperOS para juegos (120 fps)</string>
+    <string name="onboarding_hyperos_desc">En HyperOS, Batería y rendimiento puede limitar a 60 fps la lista de juegos que limita HyperOS (como Clash of Clans). Para 120 fps se recomienda revocar la autorización de Batería y rendimiento, borrar sus datos y desinstalar Joyose (usuario 0). Al aplicarlo se cerrarán los juegos abiertos y, al finalizar, se reactivará Wild Boost en Game Turbo. Puede aumentar el calor y el consumo; la autorización y Joyose se pueden restaurar en Ajustes.</string>
+    <string name="onboarding_hyperos_status_recommended">Recomendado</string>
+    <string name="onboarding_hyperos_status_applied">Aplicado</string>
+    <string name="onboarding_hyperos_applied">Ajuste HyperOS aplicado: juegos abiertos cerrados, autorización revocada, datos de Batería y rendimiento borrados, Joyose desinstalado si estaba presente y Wild Boost reactivado.</string>
+    <string name="onboarding_hyperos_button">Aplicar ajuste HyperOS</string>
+    <string name="onboarding_hyperos_error">No se pudo aplicar el ajuste HyperOS: %1$s</string>
+    <string name="onboarding_hyperos_confirm_title">Aplicar ajuste de HyperOS</string>
+    <string name="onboarding_hyperos_confirm_message">Se cerrarán los juegos abiertos, se revocará la autorización de Batería y rendimiento, se borrarán sus datos, se desinstalará Joyose para el usuario 0 y se reactivará Wild Boost en Game Turbo. Puede desbloquear 120 fps en juegos compatibles, pero también aumentar el calor y el consumo. ¿Continuar?</string>
+    <string name="onboarding_hyperos_confirm_apply">Aplicar</string>
     <string name="onboarding_complete_error">No se pudo guardar: %1$s</string>
     <string name="onboarding_continue">Aceptar y continuar</string>
 </resources>

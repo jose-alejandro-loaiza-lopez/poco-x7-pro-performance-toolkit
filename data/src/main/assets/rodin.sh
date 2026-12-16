@@ -1330,6 +1330,68 @@ cmd_battery_optimization_ignore() {
   echo "battery_optimization=1"
 }
 
+cmd_hyperos_game_tweak() {
+  # HyperOS game frame-rate workaround: close running Game Turbo games,
+  # revoke Battery & performance privacy authorization, clear its data,
+  # uninstall Joyose for user 0 and re-enable Wild Boost (Game Turbo's game
+  # optimize mode). Restore re-authorizes it and reinstalls Joyose.
+  case "${1:-}" in 1|0) : ;; *) fail invalid_args ;; esac
+  _pk=com.miui.powerkeeper
+  _joy=com.xiaomi.joyose
+  if [ "$1" = "1" ]; then
+    # Close games that are still alive (foreground or background) so they
+    # restart with the tweak applied on their next launch.
+    _stopped=0
+    _games=$(content query --uri content://com.miui.securitycenter.gamebooster/gamebooster 2>/dev/null \
+      | sed -n 's/.*package_name=\([^, ]*\).*/\1/p') || _games=""
+    _active=$(settings get secure gb_boosting_pkg_name 2>/dev/null || true)
+    case "$_active" in ""|null) : ;; *) _games="$_games $_active" ;; esac
+    for _g in $_games; do
+      case "$_g" in ""|none|*[!A-Za-z0-9._]*) continue ;; esac
+      if pidof "$_g" >/dev/null 2>&1; then
+        am force-stop --user 0 "$_g" >/dev/null 2>&1 && _stopped=$((_stopped + 1))
+      fi
+    done
+    settings put secure "privacy_status_${_pk}" 0 >/dev/null 2>&1 || fail hyperos_privacy_failed
+    pm clear --user 0 "$_pk" >/dev/null 2>&1 || fail hyperos_clear_failed
+    if pm path "$_joy" >/dev/null 2>&1; then
+      pm uninstall -k --user 0 "$_joy" >/dev/null 2>&1 || fail hyperos_joyose_failed
+    fi
+    # Clearing PowerKeeper data resets Game Turbo's optimize mode. Re-apply
+    # Wild Boost at the end through PowerKeeper's settings provider.
+    settings put system game_toolbox_wild_mode 1 >/dev/null 2>&1 || true
+    _wb_ok=0
+    _wb_try=0
+    while [ "$_wb_try" -lt 16 ]; do
+      content call --uri content://com.miui.powerkeeper.configure/SimpleSettings/misc \
+        --method PUT_misc --arg key_is_enable_optimize_game \
+        --extra value:s:true --extra _user:i:0 >/dev/null 2>&1 || true
+      _wb=$(content call --uri content://com.miui.powerkeeper.configure/SimpleSettings/misc \
+        --method GET_misc --arg key_is_enable_optimize_game \
+        --extra _user:i:0 2>/dev/null || true)
+      case "$_wb" in
+        *value=true*) _wb_ok=1; break ;;
+      esac
+      _wb_try=$((_wb_try + 1))
+      sleep 0.5
+    done
+    [ "$_wb_ok" = "1" ] || fail hyperos_wild_boost_failed
+    echo "hyperos_game_tweak=1"
+    echo "privacy_status=0"
+    echo "joyose_uninstalled=1"
+    echo "games_stopped=$_stopped"
+    echo "wild_boost=1"
+  else
+    settings put secure "privacy_status_${_pk}" 1 >/dev/null 2>&1 || fail hyperos_privacy_failed
+    if ! pm path "$_joy" >/dev/null 2>&1; then
+      cmd package install-existing --user 0 "$_joy" >/dev/null 2>&1 || fail hyperos_joyose_failed
+    fi
+    echo "hyperos_game_tweak=0"
+    echo "privacy_status=1"
+    echo "joyose_uninstalled=0"
+  fi
+}
+
 usage() {
   cat <<'EOF'
 Uso: rodin.sh <comando>
@@ -1347,6 +1409,7 @@ Uso: rodin.sh <comando>
   refresh-rate <60|90|120|off>
   force120 <start|stop|restart|status>
   battery-optimization-ignore <package>
+  hyperos-game-tweak <1|0>
 EOF
 }
 
@@ -1380,6 +1443,7 @@ case "$cmd" in
   refresh-rate) cmd_refresh_rate "$@";;
   force120) cmd_force120 "$@";;
   battery-optimization-ignore) cmd_battery_optimization_ignore "$@";;
+  hyperos-game-tweak) cmd_hyperos_game_tweak "$@";;
   __watch) watch_daemon;;
   __guard) guard_daemon "${1:-72}";;
   __cpubypass) cpu_bypass_daemon;;

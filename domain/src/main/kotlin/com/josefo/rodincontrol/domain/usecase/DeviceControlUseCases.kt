@@ -182,3 +182,12 @@ class IgnoreBatteryOptimizationUseCase(private val controlRepository: DeviceCont
         return controlRepository.ignoreBatteryOptimization(packageName)
     }
 }
+
+class SetHyperosGameTweakUseCase(private val controlRepository: DeviceControlRepository) {
+    /**
+     * true: revoke Battery & performance privacy authorization, clear its data and
+     * uninstall Joyose for user 0. false: re-authorize it and reinstall Joyose.
+     */
+    suspend operator fun invoke(enabled: Boolean): AppResult<Unit> =
+        controlRepository.setHyperosGameTweak(enabled)
+}

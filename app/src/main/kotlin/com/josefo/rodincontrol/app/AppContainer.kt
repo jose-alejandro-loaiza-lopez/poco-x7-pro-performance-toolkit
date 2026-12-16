@@ -29,6 +29,7 @@ import com.josefo.rodincontrol.domain.usecase.ResetBuiltInsUseCase
 import com.josefo.rodincontrol.domain.usecase.RestoreAllStockUseCase
 import com.josefo.rodincontrol.domain.usecase.RestoreGpuStockUseCase
 import com.josefo.rodincontrol.domain.usecase.SaveProfileUseCase
+import com.josefo.rodincontrol.domain.usecase.SetHyperosGameTweakUseCase
 import com.josefo.rodincontrol.domain.usecase.SetGpuOppUseCase
 import com.josefo.rodincontrol.domain.usecase.SetPowerHalBypassUseCase
 import com.josefo.rodincontrol.domain.usecase.SetPowerHalCpuBypassUseCase
@@ -70,6 +71,7 @@ class AppContainer(context: Context) {
     val setPowerHalCpuBypass = SetPowerHalCpuBypassUseCase(controlRepository)
     val stopChargeWatch = StopChargeWatchUseCase(controlRepository)
     val ignoreBatteryOptimization = IgnoreBatteryOptimizationUseCase(controlRepository)
+    val setHyperosGameTweak = SetHyperosGameTweakUseCase(controlRepository)
     val updateSettings = UpdateSettingsUseCase(settingsRepository)
 
     val getProfile = GetProfileUseCase(profileRepository)

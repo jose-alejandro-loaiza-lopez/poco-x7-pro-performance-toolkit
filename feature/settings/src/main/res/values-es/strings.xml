@@ -50,6 +50,16 @@
     <string name="settings_watch_stop">Detener vigilante</string>
     <string name="settings_watch_stopped_msg">Vigilante de carga detenido</string>
 
+    <string name="settings_hyperos_title">Ajuste HyperOS para juegos (120 fps)</string>
+    <string name="settings_hyperos_desc">Si Batería y rendimiento limita a 60 fps la lista de juegos que limita HyperOS (como Clash of Clans), aplica el ajuste HyperOS: cierra los juegos abiertos, revoca su autorización, borra sus datos y desinstala Joyose para el usuario 0; al finalizar reactiva Wild Boost en Game Turbo. Puede aumentar el calor y el consumo. Aquí puedes restaurar la autorización y Joyose; los datos ya borrados de Batería y rendimiento no se pueden recuperar.</string>
+    <string name="settings_hyperos_apply">Aplicar ajuste HyperOS</string>
+    <string name="settings_hyperos_restore">Restaurar autorización y Joyose</string>
+    <string name="settings_hyperos_confirm_title">Aplicar ajuste de HyperOS</string>
+    <string name="settings_hyperos_confirm_message">Se cerrarán los juegos abiertos, se revocará la autorización de Batería y rendimiento, se borrarán sus datos, se desinstalará Joyose para el usuario 0 y se reactivará Wild Boost en Game Turbo. Puede desbloquear 120 fps en juegos compatibles, pero también aumentar el calor y el consumo. ¿Continuar?</string>
+    <string name="settings_hyperos_confirm_apply">Aplicar</string>
+    <string name="settings_hyperos_applied_msg">Ajuste HyperOS aplicado y Wild Boost reactivado</string>
+    <string name="settings_hyperos_restored_msg">Autorización de Batería y rendimiento y Joyose restaurados</string>
+
     <string name="settings_general_title">General</string>
     <string name="settings_confirm_risk_title">Confirmar perfiles de alto riesgo</string>
     <string name="settings_confirm_risk_desc">Pide confirmación antes de detener mi_thermald o fijar la GPU.</string>

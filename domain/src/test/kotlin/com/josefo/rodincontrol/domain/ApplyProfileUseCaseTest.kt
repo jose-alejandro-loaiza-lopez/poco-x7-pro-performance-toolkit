@@ -63,6 +63,7 @@ class ApplyProfileUseCaseTest {
             ignoredBatteryPackage = packageName
             return result
         }
+        override suspend fun setHyperosGameTweak(enabled: Boolean) = result
     }
 
     private class FakeSettingsRepository(initial: AppSettings = AppSettings()) : SettingsRepository {

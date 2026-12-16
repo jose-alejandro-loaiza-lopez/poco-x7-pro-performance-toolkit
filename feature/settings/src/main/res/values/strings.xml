@@ -50,6 +50,16 @@
     <string name="settings_watch_stop">Stop watchdog</string>
     <string name="settings_watch_stopped_msg">Charge watchdog stopped</string>
 
+    <string name="settings_hyperos_title">HyperOS game tweak (120 fps)</string>
+    <string name="settings_hyperos_desc">If Battery and performance limits the list of games that HyperOS caps (such as Clash of Clans) to 60 fps, apply the HyperOS tweak: close open games, revoke its authorization, clear its data and uninstall Joyose for user 0; then it re-enables Wild Boost in Game Turbo. This can raise heat and battery drain. You can restore the authorization and Joyose here; data already cleared from Battery and performance cannot be recovered.</string>
+    <string name="settings_hyperos_apply">Apply HyperOS tweak</string>
+    <string name="settings_hyperos_restore">Restore authorization and Joyose</string>
+    <string name="settings_hyperos_confirm_title">Apply HyperOS tweak</string>
+    <string name="settings_hyperos_confirm_message">Open games will be closed, the Battery and performance authorization revoked, its data cleared, Joyose uninstalled for user 0 and Wild Boost re-enabled in Game Turbo. It can unlock 120 fps in compatible games, but may also increase heat and battery drain. Continue?</string>
+    <string name="settings_hyperos_confirm_apply">Apply</string>
+    <string name="settings_hyperos_applied_msg">HyperOS tweak applied and Wild Boost re-enabled</string>
+    <string name="settings_hyperos_restored_msg">Battery and performance authorization and Joyose restored</string>
+
     <string name="settings_general_title">General</string>
     <string name="settings_confirm_risk_title">Confirm high-risk profiles</string>
     <string name="settings_confirm_risk_desc">Ask for confirmation before stopping mi_thermald or pinning the GPU.</string>
