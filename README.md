@@ -1,8 +1,8 @@
 # Rodin Control
 
-**English:** [Read this README in English](README.en.md) — root performance toolkit for **POCO X7 Pro (`rodin`, MediaTek Dimensity 8400 / Mali-G720)** with runtime CPU/GPU tuning, editable profiles, Auto/60/90/120 Hz refresh forcing, POWERHAL GPU/CPU bypass, thermal guard, charge watchdog and HyperOS battery setup. Runtime-only; compatible with standard root (KernelSU/Magisk) and with temporary root via CVE-2026-43499 on a locked bootloader, Android 16.
+**English:** [Read this README in English](README.en.md) — root performance toolkit for **POCO X7 Pro (`rodin`, MediaTek Dimensity 8400 / Mali-G720)** with runtime CPU/GPU tuning, editable profiles, Auto/60/90/120 Hz refresh forcing, POWERHAL GPU/CPU bypass, thermal guard, charge watchdog and HyperOS battery setup. Runtime-only; compatible with standard root (KernelSU/Magisk) and with temporary root via CVE-2026-43499 or CVE-2026-98260 on a locked bootloader, Android 16/17.
 
-Aplicación Android **Kotlin + Jetpack Compose** para controlar en runtime las frecuencias de **CPU y GPU**, governors, perfiles editables, tasa de refresco forzada (60/90/120 Hz o Auto), bypass de límites POWERHAL de GPU y CPU, vigilante de carga y guardia térmica en el **POCO X7 Pro** (`rodin`, MediaTek MT6899 / Dimensity 8400-Ultra, Mali-G720 MC7). Funciona con root normal (KernelSU / Magisk) y es **compatible con root temporal logrado mediante CVE-2026-43499 y bootloader bloqueado**.
+Aplicación Android **Kotlin + Jetpack Compose** para controlar en runtime las frecuencias de **CPU y GPU**, governors, perfiles editables, tasa de refresco forzada (60/90/120 Hz o Auto), bypass de límites POWERHAL de GPU y CPU, vigilante de carga y guardia térmica en el **POCO X7 Pro** (`rodin`, MediaTek MT6899 / Dimensity 8400-Ultra, Mali-G720 MC7). Funciona con root normal (KernelSU / Magisk) y es **compatible con root temporal logrado mediante CVE-2026-43499 o CVE-2026-98260 y bootloader bloqueado**, Android 16/17.
 
 > **Aviso:** herramienta para root. Puede subir temperaturas, consumir más batería y afectar la estabilidad si se usa mal. No modifica `boot`, AVB, `dtbo` ni particiones del sistema: todos los cambios de CPU/GPU son en runtime y se pierden al reiniciar. Úsala bajo tu responsabilidad.
 
@@ -31,19 +31,24 @@ Aplicación Android **Kotlin + Jetpack Compose** para controlar en runtime las f
 
 ## Requisitos
 
-- POCO X7 Pro (`rodin`) con Android 16 / HyperOS 3 (el motor shell espera los nodos de MT6899).
-- Root con `su` funcional para la app (gestionado con **KernelSU** o **Magisk**). Compatible tanto con root normal/bootloader desbloqueado como con **root temporal mediante CVE-2026-43499 y bootloader bloqueado**.
+- POCO X7 Pro (`rodin`) con Android 16/17 y HyperOS 3/4 (el motor shell espera los nodos de MT6899).
+- Root con `su` funcional para la app (gestionado con **KernelSU** o **Magisk**). Compatible tanto con root normal/bootloader desbloqueado como con **root temporal mediante CVE-2026-43499 o CVE-2026-98260 y bootloader bloqueado**.
 - Para compilar: JDK 17+ (probado con JDK 21), Android SDK con platform 36 y build-tools 36.0.0.
 
 ### Software probado en dispositivo real
 
 Probado en un **POCO X7 Pro global** (`rodin`, modelo `2412DPC0AG`), con **Genshin Impact** instalado para validar la evasión de POWERHAL GPU/CPU:
 
-- **Android:** 16 (SDK 36, parche de seguridad `2026-08-01`)
-- **HyperOS:** 3.0 (`OS3.0.302.0.WOJMIXM`, build `BP2A.250605.031.A3`)
-- **Kernel:** `6.6.118-android15-8-ge56cf6b09cca-ab15511674-4k` (`#1 SMP PREEMPT Thu May 28 07:48:46 UTC 2026 aarch64`)
-- **Impresión digital de compilación:** `POCO/rodin_global/rodin:16/BP2A.250605.031.A3/OS3.0.302.0.WOJMIXM:user/release-keys`
-- **Estado del dispositivo:** bootloader bloqueado (`ro.boot.flash.locked=1`), verified boot `green`; root temporal mediante **CVE-2026-43499** con **ReSukiSU** (`com.resukisu.resukisu`).
+**Versión actual (Android 17 / HyperOS 4):**
+- **Android:** 17 (SDK 37, parche de seguridad `2026-11-01`)
+- **HyperOS:** 4.0 (`OS4.0.2.0.XOJMIXM`, build `CP2A.260605.016`)
+- **Kernel:** `6.6.118-android15-8-g0908354dac1b-ab16143355-4k` (`#1 SMP PREEMPT Thu Aug 20 09:40:32 UTC 2026 aarch64`)
+- **Impresión digital de compilación:** `POCO/rodin_global/rodin:17/CP2A.260605.016/OS4.0.2.0.XOJMIXM:user/release-keys`
+- **Estado del dispositivo:** bootloader bloqueado (`ro.boot.flash.locked=1`), verified boot `green`; root temporal mediante **CVE-2026-98260** con **KernelSU** (`me.weishu.kernelsu`, `v3.3.2`).
+
+**Probado anteriormente (Android 16 / HyperOS 3):**
+- Android 16 (SDK 36, parche de seguridad `2026-08-01`), HyperOS 3.0 (`OS3.0.302.0.WOJMIXM`, build `BP2A.250605.031.A3`), kernel `6.6.118-android15-8-ge56cf6b09cca-ab15511674-4k`, root temporal mediante CVE-2026-43499 con ReSukiSU (`com.resukisu.resukisu`).
+- También funcionó en **HyperOS 3.0.304.0**.
 
 ## Instalación
 
