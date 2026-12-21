@@ -19,7 +19,7 @@ Android application built with **Kotlin + Jetpack Compose** to control **CPU and
 - **Bypass GPU POWERHAL limit (all apps):** MediaTek/Xiaomi applies per-app power profiles (for example, Genshin Impact is limited by POWERHAL to OPP 21 = 754 MHz even if you pin 1300 MHz). The **“Evade POWERHAL GPU limit”** option disables only the POWERHAL GPU ceiling (limiter 12) through the kernel debug node (`switch 12 0 1` in `/proc/gpufreqv2/limit_table`), regardless of which app or game applies it; it takes effect immediately with no daemon. Available as a switch in **Settings** and **GPU**, and as a profile field (**disabled by default**; use it only when needed). It is automatically restored with stock profiles/GPU stock/factory restore. Kernel/HAL thermal limits (`THERMAL_AP`, `PEAK_POWER`, etc.) remain active.
 - **Bypass CPU POWERHAL limit (all apps):** per-app profiles also clamp the CPU (Genshin Impact to 1500/2600/2600 MHz). The **“Evade POWERHAL CPU limit”** option keeps `/proc/powerhal_cpu_ctrl/perfserv_freq` at hardware maxima with a daemon that only acts when POWERHAL applies a cap (it does nothing when no app is capping the CPU). Available in **Settings**, **CPU** and as a profile field (**disabled by default**; use it only when needed). Your CPU ranges and thermal limits still apply; restored with stock/factory restore.
 - **Protections:**
-  - **Charge watchdog:** if `mi_thermald` is stopped, connecting the charger applies stock, restarts `mi_thermald` and stops the thermal guard to recover **~90 W fast charging**.
+  - **Charge watchdog:** if `mi_thermald` is stopped, connecting the charger applies the **Stock** profile, restarts `mi_thermald`, stops the thermal guard and keeps the preferred refresh rate from Settings to recover **~90 W fast charging**. The active profile switches to Stock in the dashboard.
   - **Thermal guard:** configurable limit (55–90 °C, 72 °C by default); if the maximum core temperature reaches it, stock is restored automatically.
   - **High-risk confirmation:** warning before stopping `mi_thermald` or pinning the GPU (can be disabled in Settings).
   - **Validation and normalization:** ranges, governor, OPP and the invariant *fixed GPU ⇒ `mi_thermald` stopped*.
@@ -109,7 +109,7 @@ On first launch the welcome window with the disclaimer and the battery optimizat
 
 ### Charge watchdog and fast charging
 
-`mi_thermald` enforces the factory thermal policy and also pins the GPU to 754 MHz. The original scripts stop it to pin OPPs/performance, but with `mi_thermald` stopped charging becomes slow. That is why the **charge watchdog** is enabled per profile (Performance/Gaming and new profiles by default) or from CPU: every 5 s it checks the battery and `online` nodes; when it detects a charger it applies full stock, restarts `mi_thermald`, stops the thermal guard and exits. The UI notifies when it triggers.
+`mi_thermald` enforces the factory thermal policy and also pins the GPU to 754 MHz. The original scripts stop it to pin OPPs/performance, but with `mi_thermald` stopped charging becomes slow. That is why the **charge watchdog** is enabled per profile (Performance/Gaming and new profiles by default) or from CPU: every 5 s it checks the battery and `online` nodes; when it detects a charger it applies full stock, restarts `mi_thermald`, stops the thermal guard and exits. The UI notifies when it triggers and syncs the active profile to **Stock** in the dashboard (including on app launch if it fired in the background). Restoring stock keeps the preferred refresh rate from Settings instead of reverting to Auto.
 
 ### GPU POWERHAL limit in games
 
@@ -244,7 +244,7 @@ Engine safety details:
 
 Included unit tests (JVM, no device):
 
-- `domain`: `ProfileValidatorTest` (built-in profile rules, ranges, OPP, refresh rate, invariants) and `ApplyProfileUseCaseTest` (thermal guard propagation, prior validation, read-only Stock, rate validation, root failure does not mark a profile active).
+- `domain`: `ProfileValidatorTest` (built-in profile rules, ranges, OPP, refresh rate, invariants), `ApplyProfileUseCaseTest` (thermal guard propagation, prior validation, read-only Stock, rate validation, root failure does not mark a profile active) and `SyncChargeWatchUseCaseTest` (the charge watchdog switches the active profile to Stock, restores the preferred refresh rate and does not override profiles applied later).
 - `data`: `SnapshotParserTest` (snapshot parsing, units, ceiling mismatch, POWERHAL growth, refresh rate and legacy compatibility, cluster load calculation, DTO ↔ domain roundtrip) and `RootShellHardeningTest` (argument quoting, command allowlist and output bound).
 
 The `.github/workflows/android.yml` workflow runs tests, lint and debug build on every push/PR and uploads the debug APK as an artifact.

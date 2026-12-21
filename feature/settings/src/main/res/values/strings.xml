@@ -40,7 +40,7 @@
     <string name="settings_guard_last_trigger">Last trigger: %1$s</string>
 
     <string name="settings_watch_title">Charge watchdog</string>
-    <string name="settings_watch_desc">Restarts mi_thermald when the charger is connected, recovering ~90 W fast charging. It is enabled per profile or when applying CPU/GPU settings.</string>
+    <string name="settings_watch_desc">When the charger is connected it applies the Stock profile, restarts mi_thermald, stops the thermal guard and keeps your preferred refresh rate to recover ~90 W fast charging. It is enabled per profile or when applying CPU/GPU settings and the dashboard reflects it.</string>
     <string name="settings_watch_active">Active</string>
     <string name="settings_watch_inactive">Inactive</string>
     <string name="settings_watch_charger">Charger: %1$s</string>

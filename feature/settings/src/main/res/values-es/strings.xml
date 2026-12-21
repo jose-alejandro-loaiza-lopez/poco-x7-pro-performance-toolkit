@@ -40,7 +40,7 @@
     <string name="settings_guard_last_trigger">Último disparo: %1$s</string>
 
     <string name="settings_watch_title">Vigilante de carga</string>
-    <string name="settings_watch_desc">Reactiva mi_thermald al conectar el cargador para recuperar la carga rápida (~90 W). Se activa por perfil o al aplicar ajustes de CPU/GPU.</string>
+    <string name="settings_watch_desc">Al conectar el cargador aplica el perfil Stock, reactiva mi_thermald, detiene la guardia térmica y conserva tu tasa de refresco preferida para recuperar la carga rápida (~90 W). Se activa por perfil o al aplicar ajustes de CPU/GPU y el dashboard lo refleja.</string>
     <string name="settings_watch_active">Activo</string>
     <string name="settings_watch_inactive">Inactivo</string>
     <string name="settings_watch_charger">Cargador: %1$s</string>

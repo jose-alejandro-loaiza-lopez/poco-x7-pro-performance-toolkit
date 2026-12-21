@@ -51,6 +51,7 @@ REFRESH_LOG=$STATE_DIR/refresh.log
 REFRESH_HZ=$STATE_DIR/refresh.hz
 REFRESH_TARGET=$STATE_DIR/refresh.target
 REFRESH_SAVED=$STATE_DIR/refresh.saved
+REFRESH_PREF_FILE=$STATE_DIR/refresh.preferred
 BOOT_ID_FILE=$STATE_DIR/boot.id
 REFRESH_W=1220
 REFRESH_H=2712
@@ -549,6 +550,10 @@ apply_stock_all() {
   powerhal_restore
   powerhal_cpu_restore
   refresh_stop
+  refresh_pref_read
+  if [ "$REFRESH_PREF" != "off" ]; then
+    refresh_start "$REFRESH_PREF" >/dev/null 2>&1 || true
+  fi
   thermal_start
 }
 
@@ -834,6 +839,27 @@ refresh_stop() {
   return 0
 }
 
+# User's preferred panel rate from Settings, preserved for stock/watchdog restores.
+refresh_store_pref() { # 0|off|auto|60|90|120
+  case "${1:-off}" in
+    0|off|auto|stop|"") _rf_pref_saved=off ;;
+    60|90|120) _rf_pref_saved=$1 ;;
+    *) return 1 ;;
+  esac
+  printf '%s\n' "$_rf_pref_saved" > "$REFRESH_PREF_FILE" 2>/dev/null
+}
+
+refresh_pref_read() {
+  REFRESH_PREF=off
+  if [ -r "$REFRESH_PREF_FILE" ]; then
+    IFS= read -r REFRESH_PREF < "$REFRESH_PREF_FILE" 2>/dev/null || REFRESH_PREF=off
+  fi
+  case "$REFRESH_PREF" in
+    60|90|120) : ;;
+    *) REFRESH_PREF=off ;;
+  esac
+}
+
 # Called on every engine command. If the kernel boot id changed since the last
 # command, the phone rebooted: runtime tweaks are already back to stock, so
 # discard stale pid/target files and undo any persisted refresh settings.
@@ -1053,12 +1079,12 @@ print_opps() {
 
 # ---------------------------------------------------------------- Commands
 cmd_profile_apply() {
-  # gov min0 max0 min4 max4 min7 max7 gpuMode oppIdx thermal releaseQos watch refreshHz guardOn guardLimit powerhalGpuBypass powerhalCpuBypass
+  # gov min0 max0 min4 max4 min7 max7 gpuMode oppIdx thermal releaseQos watch refreshHz guardOn guardLimit powerhalGpuBypass powerhalCpuBypass preferredRefreshHz
   [ $# -ge 16 ] || fail invalid_args
   _gov=$1; _m0=$2; _x0=$3; _m4=$4; _x4=$5; _m7=$6; _x7=$7
   _gpu_mode=$8; _opp=$9; _thermal=${10}; _release=${11}
   _watch=${12}; _refresh=${13}; _gon=${14}; _glimit=${15}
-  _pbypass=${16}; _cpubypass=${17:-0}
+  _pbypass=${16}; _cpubypass=${17:-0}; _pref=${18:-0}
 
   gov_available "$_gov" || fail invalid_governor
   case "$_gpu_mode" in
@@ -1088,6 +1114,7 @@ cmd_profile_apply() {
   fi
 
   ensure_state_dir
+  refresh_store_pref "$_pref" || true
   stop_watch
   stop_guard_daemon
 
@@ -1131,17 +1158,19 @@ cmd_profile_apply() {
 }
 
 cmd_cpu_manual() {
-  # gov min0 max0 min4 max4 min7 max7 thermal releaseQos watch guardOn guardLimit cpuPowerhalBypass
+  # gov min0 max0 min4 max4 min7 max7 thermal releaseQos watch guardOn guardLimit cpuPowerhalBypass preferredRefreshHz
   [ $# -ge 12 ] || fail invalid_args
   _gov=$1; _m0=$2; _x0=$3; _m4=$4; _x4=$5; _m7=$6; _x7=$7
   _thermal=$8; _release=$9; _watch=${10}; _gon=${11}; _glimit=${12}
   _cpubypass=${13:-0}
+  _pref=${14:-0}
   gov_available "$_gov" || fail invalid_governor
   case "$_cpubypass" in 0|1) : ;; *) _cpubypass=0;; esac
   if [ "$_cpubypass" = "1" ]; then
     cpu_powerhal_available || fail powerhal_cpu_unavailable
   fi
   ensure_state_dir
+  refresh_store_pref "$_pref" || true
   stop_watch
   powerhal_cpu_apply "$_cpubypass" || exit 1
   cpu_apply "$_gov" "$_m0" "$_x0" "$_m4" "$_x4" "$_m7" "$_x7" "$_release"
@@ -1235,10 +1264,12 @@ cmd_refresh_rate() {
   case "${1:-off}" in
     off|0|stop)
       refresh_stop
+      refresh_store_pref off || true
       echo "refresh=0"
       ;;
     60|90|120)
       refresh_start "$1" || exit 1
+      refresh_store_pref "$1" || true
       echo "refresh=$1"
       ;;
     *) fail invalid_refresh_rate;;
@@ -1397,8 +1428,8 @@ usage() {
 Uso: rodin.sh <comando>
   snapshot
   opps
-  profile-apply <gov> <min0> <max0> <min4> <max4> <min7> <max7> <gpuMode> <oppIdx> <thermal> <releaseQos> <watch> <refreshHz> <guardOn> <guardLimit> <powerhalGpuBypass> <powerhalCpuBypass>
-  cpu-manual <gov> <min0> <max0> <min4> <max4> <min7> <max7> <thermal> <releaseQos> <watch> <guardOn> <guardLimit> <powerhalCpuBypass>
+  profile-apply <gov> <min0> <max0> <min4> <max4> <min7> <max7> <gpuMode> <oppIdx> <thermal> <releaseQos> <watch> <refreshHz> <guardOn> <guardLimit> <powerhalGpuBypass> <powerhalCpuBypass> <preferredRefreshHz>
+  cpu-manual <gov> <min0> <max0> <min4> <max4> <min7> <max7> <thermal> <releaseQos> <watch> <guardOn> <guardLimit> <powerhalCpuBypass> <preferredRefreshHz>
   gpu-opp <idx> <guardOn> <guardLimit>
   gpu-stock
   restore-all

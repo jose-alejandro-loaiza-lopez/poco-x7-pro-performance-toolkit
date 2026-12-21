@@ -35,17 +35,29 @@ class ApplyProfileUseCaseTest {
         var lastProfile: Profile? = null
         var lastGuardEnabled: Boolean? = null
         var lastGuardLimit: Int? = null
+        var lastPreferredRefreshRateHz: Int? = null
         var refreshRequested = false
         var refreshRateRequested: Int? = null
 
-        override suspend fun applyProfile(profile: Profile, guardEnabled: Boolean, guardLimitC: Int): AppResult<Unit> {
+        override suspend fun applyProfile(
+            profile: Profile,
+            guardEnabled: Boolean,
+            guardLimitC: Int,
+            preferredRefreshRateHz: Int,
+        ): AppResult<Unit> {
             lastProfile = profile
             lastGuardEnabled = guardEnabled
             lastGuardLimit = guardLimitC
+            lastPreferredRefreshRateHz = preferredRefreshRateHz
             return result
         }
 
-        override suspend fun applyCpuManual(config: CpuManualConfig, guardEnabled: Boolean, guardLimitC: Int) = result
+        override suspend fun applyCpuManual(
+            config: CpuManualConfig,
+            guardEnabled: Boolean,
+            guardLimitC: Int,
+            preferredRefreshRateHz: Int,
+        ) = result
         override suspend fun setGpuOpp(oppIndex: Int, guardEnabled: Boolean, guardLimitC: Int) = result
         override suspend fun restoreGpuStock() = result
         override suspend fun restoreAllStock() = result
@@ -96,7 +108,7 @@ class ApplyProfileUseCaseTest {
     fun `apply profile forwards thermal guard settings and stores active profile`() = runTest {
         val control = FakeControlRepository()
         val settings = FakeSettingsRepository(
-            AppSettings(thermalGuardEnabled = true, thermalGuardLimitC = 68),
+            AppSettings(thermalGuardEnabled = true, thermalGuardLimitC = 68, preferredRefreshRateHz = 90),
         )
         val useCase = ApplyProfileUseCase(control, settings)
         val gaming = DefaultProfiles.builtIns().first { it.name == "Gaming" }
@@ -107,6 +119,7 @@ class ApplyProfileUseCaseTest {
         assertEquals(gaming.id, control.lastProfile?.id)
         assertEquals(true, control.lastGuardEnabled)
         assertEquals(68, control.lastGuardLimit)
+        assertEquals(90, control.lastPreferredRefreshRateHz)
         val updated = settings.observeSettings().first()
         assertEquals(gaming.id, updated.lastAppliedProfileId)
         assertTrue((updated.lastAppliedAtEpochMs ?: 0L) > 0L)

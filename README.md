@@ -19,7 +19,7 @@ Aplicación Android **Kotlin + Jetpack Compose** para controlar en runtime las f
 - **Evadir límite POWERHAL de GPU (todas las apps):** MediaTek/Xiaomi aplica perfiles de energía por app (por ejemplo, Genshin Impact queda limitado por POWERHAL al OPP 21 = 754 MHz aunque fijes 1300 MHz). La opción **“Evitar límite POWERHAL de GPU”** desactiva solo el techo de GPU de POWERHAL (limitador 12) mediante el nodo de depuración del kernel (`switch 12 0 1` en `/proc/gpufreqv2/limit_table`), sin importar qué app o juego lo aplique; se aplica al instante sin demonio. Disponible como interruptor en **Ajustes** y **GPU**, y como campo de perfil (**desactivado por defecto**; úsalo solo si es necesario). Se restaura automáticamente con perfiles stock/GPU stock/restaurar fábrica. Los límites térmicos del kernel/HAL (`THERMAL_AP`, `PEAK_POWER`, etc.) siguen activos.
 - **Evadir límite POWERHAL de CPU (todas las apps):** los perfiles por app también recortan la CPU (Genshin Impact a 1500/2600/2600 MHz). La opción **“Evitar límite POWERHAL de CPU”** mantiene `/proc/powerhal_cpu_ctrl/perfserv_freq` en los máximos de hardware con un demonio que solo actúa cuando POWERHAL aplica un tope (no hace nada si ninguna app está limitando la CPU). Disponible en **Ajustes**, **CPU** y como campo de perfil (**desactivado por defecto**; úsalo solo si es necesario). Tus rangos de CPU y los límites térmicos siguen mandando; se restaura con stock/fábrica.
 - **Protecciones:**
-  - **Vigilante de carga:** si `mi_thermald` está detenido, al conectar el cargador aplica stock, reactiva `mi_thermald` y detiene la guardia térmica para recuperar la **carga rápida de ~90 W**.
+  - **Vigilante de carga:** si `mi_thermald` está detenido, al conectar el cargador aplica el perfil **Stock**, reactiva `mi_thermald`, detiene la guardia térmica y conserva la tasa de refresco preferida de Ajustes para recuperar la **carga rápida de ~90 W**. El perfil activo cambia a Stock en el dashboard.
   - **Guardia térmica:** límite configurable (55–90 °C, 72 °C por defecto); si la temperatura máxima del núcleo lo alcanza, restaura stock automáticamente.
   - **Confirmación de alto riesgo:** aviso antes de detener `mi_thermald` o fijar GPU (desactivable en Ajustes).
   - **Validación y normalización:** rangos, governor, OPP y la invariante *GPU fijada ⇒ `mi_thermald` detenido*.
@@ -109,7 +109,7 @@ Al abrir la app por primera vez se muestra la ventana de bienvenida con el desca
 
 ### Watchdog de carga y carga rápida
 
-`mi_thermald` aplica la política térmica de fábrica y también impone la GPU a 754 MHz. Los scripts originales lo detienen para fijar OPPs/rendimiento, pero con `mi_thermald` detenido la carga se vuelve lenta. Por eso el **vigilante de carga** se activa por perfil (Rendimiento/Gaming y nuevos perfiles por defecto) o desde CPU: cada 5 s comprueba batería y nodos `online`; al detectar cargador aplica stock completo, reactiva `mi_thermald`, detiene la guardia térmica y termina. La UI avisa cuando se dispara.
+`mi_thermald` aplica la política térmica de fábrica y también impone la GPU a 754 MHz. Los scripts originales lo detienen para fijar OPPs/rendimiento, pero con `mi_thermald` detenido la carga se vuelve lenta. Por eso el **vigilante de carga** se activa por perfil (Rendimiento/Gaming y nuevos perfiles por defecto) o desde CPU: cada 5 s comprueba batería y nodos `online`; al detectar cargador aplica stock completo, reactiva `mi_thermald`, detiene la guardia térmica y termina. La UI avisa cuando se dispara y sincroniza el perfil activo a **Stock** en el dashboard (también al abrir la app si se disparó en segundo plano). Al restaurar stock conserva la tasa de refresco preferida de Ajustes en lugar de volver a Auto.
 
 ### Límite POWERHAL de GPU en juegos
 
@@ -244,7 +244,7 @@ Detalles de seguridad del motor:
 
 Pruebas unitarias incluidas (JVM, sin dispositivo):
 
-- `domain`: `ProfileValidatorTest` (reglas de perfiles integrados, rangos, OPP, refresco, invariantes) y `ApplyProfileUseCaseTest` (propagación de guardia térmica, validación previa, Stock de solo lectura, validación de tasas, fallo root no marca perfil activo).
+- `domain`: `ProfileValidatorTest` (reglas de perfiles integrados, rangos, OPP, refresco, invariantes), `ApplyProfileUseCaseTest` (propagación de guardia térmica, validación previa, Stock de solo lectura, validación de tasas, fallo root no marca perfil activo) y `SyncChargeWatchUseCaseTest` (el vigilante de carga cambia el perfil activo a Stock, restaura la tasa de refresco preferida y no pisa perfiles aplicados después).
 - `data`: `SnapshotParserTest` (parseo de snapshot, unidades, mismatch de ceiling, crecimiento POWERHAL, refresco y compatibilidad legacy, cálculo de carga por cluster, roundtrip DTO ↔ dominio) y `RootShellHardeningTest` (quoting de argumentos, lista blanca de comandos y límite de salida).
 
 El workflow `.github/workflows/android.yml` ejecuta pruebas, lint y build debug en cada push/PR y publica el APK debug como artefacto.

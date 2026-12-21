@@ -7,6 +7,8 @@ data class AppSettings(
     val telemetryIntervalMs: Long = DEFAULT_TELEMETRY_INTERVAL_MS,
     val lastAppliedProfileId: String? = null,
     val lastAppliedAtEpochMs: Long? = null,
+    /** Last charge-watchdog trigger already reconciled into the active profile. */
+    val lastWatchTriggeredAtEpochMs: Long? = null,
     /** Kernel boot id when lastAppliedProfileId was recorded (to detect reboots). */
     val lastBootId: String? = null,
     /** User's default panel rate configured in Settings; profiles with Auto restore it. */

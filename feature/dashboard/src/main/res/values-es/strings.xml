@@ -63,9 +63,9 @@
     <string name="system_refresh">Tasa de refresco</string>
     <string name="refresh_active">Activa · %1$s Hz</string>
     <string name="refresh_inactive">Automática</string>
-    <string name="dashboard_watch_hint">Cargador conectado: el vigilante aplicará stock y reactivará mi_thermald para recuperar la carga rápida.</string>
+    <string name="dashboard_watch_hint">Cargador conectado: el vigilante aplicará el perfil Stock y reactivará mi_thermald para recuperar la carga rápida.</string>
     <string name="dashboard_guard_banner">Temperatura cerca del límite: %1$d °C de %2$d °C</string>
-    <string name="dashboard_watch_triggered">Cargador conectado: stock aplicado y mi_thermald reactivado</string>
+    <string name="dashboard_watch_triggered">Cargador conectado: perfil Stock aplicado y mi_thermald reactivado</string>
     <string name="dashboard_guard_triggered">Límite térmico alcanzado: stock restaurado automáticamente</string>
     <string name="dashboard_profile_applied">Perfil «%1$s» aplicado</string>
     <string name="dashboard_stock_restored">Valores de fábrica restaurados</string>

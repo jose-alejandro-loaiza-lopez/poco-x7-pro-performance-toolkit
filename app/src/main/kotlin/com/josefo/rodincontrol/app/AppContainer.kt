@@ -35,6 +35,7 @@ import com.josefo.rodincontrol.domain.usecase.SetPowerHalBypassUseCase
 import com.josefo.rodincontrol.domain.usecase.SetPowerHalCpuBypassUseCase
 import com.josefo.rodincontrol.domain.usecase.SetRefreshRateUseCase
 import com.josefo.rodincontrol.domain.usecase.StopChargeWatchUseCase
+import com.josefo.rodincontrol.domain.usecase.SyncChargeWatchUseCase
 import com.josefo.rodincontrol.domain.usecase.UpdateGuardSettingsUseCase
 import com.josefo.rodincontrol.domain.usecase.UpdateSettingsUseCase
 
@@ -54,7 +55,8 @@ class AppContainer(context: Context) {
     private val settingsRepository: SettingsRepository = SettingsRepositoryImpl(appContext, dispatchers)
     private val controlRepository: DeviceControlRepository = DeviceControlRepositoryImpl(rootShell, dispatchers)
 
-    val observeSnapshot = ObserveSnapshotUseCase(telemetryRepository, settingsRepository)
+    val syncChargeWatch = SyncChargeWatchUseCase(settingsRepository, controlRepository)
+    val observeSnapshot = ObserveSnapshotUseCase(telemetryRepository, settingsRepository, syncChargeWatch)
     val observeProfiles = ObserveProfilesUseCase(profileRepository)
     val observeSettings = ObserveSettingsUseCase(settingsRepository)
     val fetchSnapshot = FetchSnapshotUseCase(telemetryRepository)

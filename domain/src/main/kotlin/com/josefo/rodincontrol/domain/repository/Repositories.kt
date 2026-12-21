@@ -19,12 +19,14 @@ interface DeviceControlRepository {
         profile: Profile,
         guardEnabled: Boolean,
         guardLimitC: Int,
+        preferredRefreshRateHz: Int,
     ): AppResult<Unit>
 
     suspend fun applyCpuManual(
         config: CpuManualConfig,
         guardEnabled: Boolean,
         guardLimitC: Int,
+        preferredRefreshRateHz: Int,
     ): AppResult<Unit>
 
     suspend fun setGpuOpp(

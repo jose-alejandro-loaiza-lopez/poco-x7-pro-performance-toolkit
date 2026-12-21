@@ -63,9 +63,9 @@
     <string name="refresh_active">Active · %1$s Hz</string>
     <string name="refresh_inactive">Automatic</string>
     <string name="last_trigger">Last trigger: %1$s</string>
-    <string name="dashboard_watch_hint">Charger connected: the watchdog will apply stock and restart mi_thermald to recover fast charging.</string>
+    <string name="dashboard_watch_hint">Charger connected: the watchdog will apply the Stock profile and restart mi_thermald to recover fast charging.</string>
     <string name="dashboard_guard_banner">Temperature near limit: %1$d °C of %2$d °C</string>
-    <string name="dashboard_watch_triggered">Charger connected: stock applied and mi_thermald restarted</string>
+    <string name="dashboard_watch_triggered">Charger connected: Stock profile applied and mi_thermald restarted</string>
     <string name="dashboard_guard_triggered">Thermal limit reached: stock restored automatically</string>
     <string name="dashboard_profile_applied">Profile "%1$s" applied</string>
     <string name="dashboard_stock_restored">Factory values restored</string>

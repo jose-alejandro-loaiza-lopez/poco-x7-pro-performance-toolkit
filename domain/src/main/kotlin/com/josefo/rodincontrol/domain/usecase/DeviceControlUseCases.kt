@@ -35,6 +35,7 @@ class ApplyProfileUseCase(
             profile = effectiveProfile,
             guardEnabled = settings.thermalGuardEnabled,
             guardLimitC = settings.thermalGuardLimitC,
+            preferredRefreshRateHz = baselineRefreshHz,
         )
         if (result is AppResult.Success) {
             markApplied(profile.id)
@@ -55,10 +56,13 @@ class ApplyCpuManualUseCase(
 ) {
     suspend operator fun invoke(config: CpuManualConfig): AppResult<Unit> {
         val settings = settingsRepository.currentSettings()
+        val baselineRefreshHz = settings.preferredRefreshRateHz.takeIf { RefreshRates.isValid(it) }
+            ?: RefreshRates.OFF
         val result = controlRepository.applyCpuManual(
             config = config,
             guardEnabled = settings.thermalGuardEnabled,
             guardLimitC = settings.thermalGuardLimitC,
+            preferredRefreshRateHz = baselineRefreshHz,
         )
         if (result is AppResult.Success) {
             settingsRepository.updateSettings {

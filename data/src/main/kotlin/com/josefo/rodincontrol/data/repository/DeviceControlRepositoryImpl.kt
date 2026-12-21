@@ -20,6 +20,7 @@ class DeviceControlRepositoryImpl(
         profile: Profile,
         guardEnabled: Boolean,
         guardLimitC: Int,
+        preferredRefreshRateHz: Int,
     ): AppResult<Unit> {
         val cpu = profile.cpu
         val gpuMode = if (profile.gpu.mode == GpuMode.FIXED) "opp" else "stock"
@@ -43,6 +44,7 @@ class DeviceControlRepositoryImpl(
             guardLimitC.coerceIn(55, 90).toString(),
             flag(profile.bypassPowerHalGpuLimit),
             flag(profile.bypassPowerHalCpuLimit),
+            preferredRefreshRateHz.toString(),
         )
     }
 
@@ -50,6 +52,7 @@ class DeviceControlRepositoryImpl(
         config: CpuManualConfig,
         guardEnabled: Boolean,
         guardLimitC: Int,
+        preferredRefreshRateHz: Int,
     ): AppResult<Unit> = run(
         "cpu-manual",
         config.governor,
@@ -65,6 +68,7 @@ class DeviceControlRepositoryImpl(
         flag(guardEnabled),
         guardLimitC.coerceIn(55, 90).toString(),
         flag(config.bypassPowerHalCpuLimit),
+        preferredRefreshRateHz.toString(),
     )
 
     override suspend fun setGpuOpp(
